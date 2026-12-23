@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}DonationTrace — End-to-End Disaster Donation Tracking Platform{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-wrapper text-center">
+    <div class="container position-relative">
+        <div class="hero-pill">
+            <i class="bi bi-shield-check"></i> Transparent Disaster Relief Tracking
+        </div>
+        <h1 class="hero-headline">
+            Every Donation Has a <span class="text-primary">Trace.</span>
+        </h1>
+        <p class="hero-sub">
+            Track disaster-relief donations from collection to verified delivery — with complete transparency,
+            verifiable QR tracking, and real-time camp requirement updates.
+        </p>
+
+        <div class="d-flex flex-wrap justify-content-center gap-3 mb-4">
+            <a href="{% url 'donations:donate' %}" class="btn btn-dt-primary btn-lg px-4 shadow-sm">
+                <i class="bi bi-heart-fill text-danger me-1"></i> Donate Now
+            </a>
+            <a href="{% url 'donations:track' %}" class="btn btn-outline-dark btn-lg px-4">
+                <i class="bi bi-search me-1"></i> Track a Donation
+            </a>
+            <a href="{% url 'donations:requirements' %}" class="btn btn-outline-primary btn-lg px-4">
+                <i class="bi bi-clipboard2-pulse me-1"></i> View Relief Needs
+            </a>
+        </div>
+
+        <!-- Direct Tracking Box -->
+        <div class="row justify-content-center mt-4">
+            <div class="col-lg-7 col-md-9">
+                <div class="card border-0 shadow-lg p-3 rounded-4 bg-white">
+                    <form action="{% url 'donations:track' %}" method="GET" class="d-flex flex-column flex-sm-row gap-2">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0"><i class="bi bi-qr-code-scan"></i></span>
+                            <input type="text" name="code" class="form-control form-control-lg border-0 bg-light" placeholder="Enter Donation ID (e.g. DT-2026-0001)" required>
+                        </div>
+                        <button type="submit" class="btn btn-dt-primary btn-lg px-4 text-nowrap">
+                            <i class="bi bi-arrow-right"></i> Trace
+                        </button>
+                    </form>
+                    <div class="text-muted small text-start mt-2 px-2">
+                        <i class="bi bi-info-circle me-1"></i> Enter your unique ID or scan your receipt QR code for public journey logs.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Live Platform Metrics (From Database) -->
+<section class="py-5 bg-white border-bottom">
+    <div class="container">
+        <div class="row g-4 text-center">
+            <div class="col-6 col-md-3">
+                <div class="stat-card">
+                    <div class="stat-value text-primary">{{ total_donations }}</div>
+                    <div class="stat-label">Total Donations</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-card">
+                    <div class="stat-value text-success">{{ delivered_donations }}</div>
+                    <div class="stat-label">Delivered To Ground</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-card">
+                    <div class="stat-value text-dark">{{ active_camps }}</div>
+                    <div class="stat-label">Verified Relief Camps</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-card">
+                    <div class="stat-value text-danger">{{ unfulfilled_reqs }}</div>
+                    <div class="stat-label">Urgent Unmet Needs</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- MOST IMPORTANT FEATURE: DONATE WHAT IS NEEDED -->
+<section class="py-5" id="relief-needs">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+            <div>
+                <span class="badge bg-danger-subtle text-danger px-3 py-2 rounded-pill fw-bold mb-2">URGENT NEEDS</span>
+                <h2 class="fw-bold mb-1">Donate What Is Needed</h2>
+                <p class="text-muted mb-0">Don't guess what to send. Target unfulfilled requirements verified by camp ground teams.</p>
+            </div>
+            <a href="{% url 'donations:requirements' %}" class="btn btn-outline-primary mt-3 mt-md-0 fw-bold">
+                View All Requirements <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+
+        {% if urgent_requirements %}
+            <div class="row g-4">
+                {% for req in urgent_requirements %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card h-100 border rounded-4 shadow-sm p-4 d-flex flex-column justify-content-between bg-white">
+                            <div>
+                                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                                    <span class="badge priority-{{ req.priority|lower }} fw-bold">{{ req.get_priority_display }}</span>
+                                    <span class="text-muted small"><i class="bi bi-geo-alt"></i> {{ req.camp.location }}</span>
+                                </div>
+                                <h4 class="fw-bold text-dark mb-1">{{ req.item_name }}</h4>
+                                <div class="text-primary fw-semibold small mb-3">{{ req.camp.name }}</div>
+
+                                <div class="bg-light p-3 rounded-3 mb-3">
+                                    <div class="d-flex justify-content-between small text-muted mb-1">
+                                        <span>Required: <strong>{{ req.required_quantity|floatformat:0 }} {{ req.unit }}</strong></span>
+                                        <span>Received: <strong>{{ req.received_quantity|floatformat:0 }} {{ req.unit }}</strong></span>
+                                    </div>
+                                    <div class="d-flex justify-content-between fw-bold text-dark mb-2">
+                                        <span>Remaining Need:</span>
+                                        <span class="text-danger">{{ req.remaining_quantity|floatformat:0 }} {{ req.unit }}</span>
+                                    </div>
+                                    <div class="progress progress-dt">
+                                        <div class="progress-bar progress-bar-dt dt-w-{{ req.progress_percentage }}"></div>
+                                    </div>
+                                    <div class="text-end small text-muted mt-1">{{ req.progress_percentage }}% fulfilled</div>
+                                </div>
+                            </div>
+
+                            <a href="{% url 'donations:donate_material' %}?requirement_id={{ req.id }}" class="btn btn-dt-primary w-100 fw-bold py-2">
+                                <i class="bi bi-box-seam me-1"></i> Donate {{ req.item_name }}
+                            </a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state bg-white border rounded-4 p-5 text-center">
+                <i class="bi bi-check-circle-fill text-success fs-1"></i>
+                <h4 class="fw-bold mt-2">All Current Relief Needs Met!</h4>
+                <p class="text-muted">You can still support disaster relief general operations with a money contribution.</p>
+                <a href="{% url 'donations:donate_money' %}" class="btn btn-dt-primary">Donate to General Fund</a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Visual 5-Step Section: How It Works -->
+<section class="py-5 bg-white border-top border-bottom">
+    <div class="container text-center">
+        <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-bold mb-2">LIFECYCLE AUDIT</span>
+        <h2 class="fw-bold mb-2">From Donation to Delivery — How It Works</h2>
+        <p class="text-muted max-w-600 mx-auto mb-5">Every single contribution follows an unalterable lifecycle tracked from origin to ground impact.</p>
+
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-3 g-lg-4 justify-content-center">
+            <div class="col">
+                <div class="p-3 border rounded-3 bg-light h-100">
+                    <div class="fs-1 text-primary mb-2"><i class="bi bi-cash-coin"></i></div>
+                    <h5 class="fw-bold">1. Donate</h5>
+                    <p class="small text-muted mb-0">Choose money or pledge specific relief materials.</p>
+                </div>
+            </div>
+            <div class="col">
+                <div class="p-3 border rounded-3 bg-light h-100">
+                    <div class="fs-1 text-info mb-2"><i class="bi bi-shield-check"></i></div>
+                    <h5 class="fw-bold">2. Verify</h5>
+                    <p class="small text-muted mb-0">Authorized coordinator verifies pledges and physical goods.</p>
+                </div>
+            </div>
+            <div class="col">
+                <div class="p-3 border rounded-3 bg-light h-100">
+                    <div class="fs-1 text-warning mb-2"><i class="bi bi-buildings"></i></div>
+                    <h5 class="fw-bold">3. Allocate</h5>
+                    <p class="small text-muted mb-0">Donation is matched to an active verified relief camp.</p>
+                </div>
+            </div>
+            <div class="col">
+                <div class="p-3 border rounded-3 bg-light h-100">
+                    <div class="fs-1 text-danger mb-2"><i class="bi bi-truck"></i></div>
+                    <h5 class="fw-bold">4. Deliver</h5>
+                    <p class="small text-muted mb-0">Dispatched, received, and confirmed by camp ground team.</p>
+                </div>
+            </div>
+            <div class="col">
+                <div class="p-3 border rounded-3 bg-light h-100">
+                    <div class="fs-1 text-success mb-2"><i class="bi bi-qr-code-scan"></i></div>
+                    <h5 class="fw-bold">5. Track</h5>
+                    <p class="small text-muted mb-0">Donor views live step-by-step audit logs via QR / ID.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Transparency Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row align-items-center gy-4">
+            <div class="col-lg-6">
+                <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill fw-bold mb-2">ABSOLUTE INTEGRITY</span>
+                <h2 class="fw-bold mb-3">Know Where Your Contribution Goes.</h2>
+                <p class="text-muted mb-4">
+                    Lack of visibility erodes donor trust during critical relief operations. DonationTrace enforces full transparency
+                    with immutable audit logs, digital verification receipts, and verified receiving camp sign-offs.
+                </p>
+
+                <div class="d-flex flex-column gap-3">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="p-2 bg-primary-subtle text-primary rounded-3"><i class="bi bi-fingerprint fs-4"></i></div>
+                        <div>
+                            <h6 class="fw-bold mb-1">Unique Donation Code</h6>
+                            <p class="text-muted small mb-0">Every donation receives an immutable identifier (e.g. DT-2026-0001) generated sequentially.</p>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="p-2 bg-success-subtle text-success rounded-3"><i class="bi bi-qr-code fs-4"></i></div>
+                        <div>
+                            <h6 class="fw-bold mb-1">Instant QR Traceability</h6>
+                            <p class="text-muted small mb-0">Physical packages and receipts carry QR codes for instant on-ground scanner tracking.</p>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="p-2 bg-warning-subtle text-warning rounded-3"><i class="bi bi-clock-history fs-4"></i></div>
+                        <div>
+                            <h6 class="fw-bold mb-1">Live Chronological Timeline</h6>
+                            <p class="text-muted small mb-0">Timestamps, transit nodes, coordinator sign-offs, and camp receipt confirmations.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6 text-center">
+                <div class="card border-0 shadow-lg p-4 rounded-4 bg-white">
+                    <div class="badge bg-dark text-white align-self-start mb-3">SAMPLE PUBLIC TRACKING PREVIEW</div>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-3 mb-3">
+                        <div class="text-start">
+                            <span class="badge badge-status badge-delivered mb-1">Delivered</span>
+                            <div class="fw-bold fs-5">DT-2026-0001</div>
+                            <div class="text-muted small">300 kg Rice &bull; Chennai Relief Camp</div>
+                        </div>
+                        <div class="p-2 border rounded-3 bg-light">
+                            <i class="bi bi-qr-code fs-1"></i>
+                        </div>
+                    </div>
+                    <div class="text-start small">
+                        <div class="mb-2 text-success fw-bold"><i class="bi bi-check2-circle me-1"></i> Final Ground Receipt Confirmed</div>
+                        <div class="text-muted">Requirement for Chennai Relief Camp updated: 1000/1000 kg (100% Fulfilled)</div>
+                    </div>
+                    <div class="mt-3 text-end">
+                        <a href="{% url 'donations:track' %}?code=DT-2026-0001" class="btn btn-sm btn-outline-primary">Open Live Journey &rarr;</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

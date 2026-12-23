@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+
+{% block title %}Donate Materials — DonationTrace{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+            <div class="card border-0 shadow-lg rounded-4 p-4 p-md-5 bg-white">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <span class="fs-2">📦</span>
+                    <div>
+                        <h2 class="fw-bold mb-0">Donate Relief Materials</h2>
+                        <p class="text-muted small mb-0">Pledge physical goods verified and routed directly to camps in need.</p>
+                    </div>
+                </div>
+
+                {% if preselected_req %}
+                    <div class="card border-primary border-2 bg-light mb-4">
+                        <div class="card-body">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                                <span class="badge priority-{{ preselected_req.priority|lower }} fw-bold">{{ preselected_req.get_priority_display }}</span>
+                                <span class="badge bg-primary">TARGETED NEED</span>
+                            </div>
+                            <h5 class="fw-bold text-dark mb-1">{{ preselected_req.item_name }}</h5>
+                            <div class="text-primary small mb-2"><i class="bi bi-geo-alt"></i> {{ preselected_req.camp.name }} ({{ preselected_req.camp.location }})</div>
+
+                            <div class="row g-2 text-center small mt-2">
+                                <div class="col-4 p-2 bg-white rounded border">
+                                    <div class="text-muted">Target</div>
+                                    <div class="fw-bold">{{ preselected_req.required_quantity|floatformat:0 }} {{ preselected_req.unit }}</div>
+                                </div>
+                                <div class="col-4 p-2 bg-white rounded border">
+                                    <div class="text-muted">Received</div>
+                                    <div class="fw-bold">{{ preselected_req.received_quantity|floatformat:0 }} {{ preselected_req.unit }}</div>
+                                </div>
+                                <div class="col-4 p-2 bg-white rounded border border-danger">
+                                    <div class="text-muted">Remaining Need</div>
+                                    <div class="fw-bold text-danger">{{ preselected_req.remaining_quantity|floatformat:0 }} {{ preselected_req.unit }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+
+                <form method="POST" novalidate>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                    {% endif %}
+
+                    <!-- Campaign -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Relief Campaign</label>
+                        {{ form.campaign }}
+                        {% if form.campaign.errors %}<div class="text-danger small">{{ form.campaign.errors }}</div>{% endif %}
+                    </div>
+
+                    <!-- Item Name & Unit -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-7">
+                            <label class="form-label fw-bold">Relief Item Name</label>
+                            {{ form.item_name }}
+                            {% if form.item_name.errors %}<div class="text-danger small">{{ form.item_name.errors }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label fw-bold">Unit of Measurement</label>
+                            {{ form.unit }}
+                            {% if form.unit.errors %}<div class="text-danger small">{{ form.unit.errors }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Quantity -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Donation Quantity</label>
+                        {{ form.quantity }}
+                        <div class="form-text text-muted">
+                            {% if preselected_req %}
+                                Maximum allowed for this specific requirement: <strong>{{ preselected_req.remaining_quantity }} {{ preselected_req.unit }}</strong>
+                            {% else %}
+                                Specify total units or weight you intend to provide.
+                            {% endif %}
+                        </div>
+                        {% if form.quantity.errors %}<div class="text-danger small fw-bold mt-1">{{ form.quantity.errors }}</div>{% endif %}
+                    </div>
+
+                    <!-- Camp & Requirement Target -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Designated Relief Camp</label>
+                            {{ form.relief_camp }}
+                            {% if form.relief_camp.errors %}<div class="text-danger small">{{ form.relief_camp.errors }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Linked Camp Requirement (Optional)</label>
+                            {{ form.requirement }}
+                            {% if form.requirement.errors %}<div class="text-danger small">{{ form.requirement.errors }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Donation Location -->
+                    <div class="card border rounded-3 p-3 bg-light mb-3">
+                        <label class="form-label fw-bold mb-1">
+                            <i class="bi bi-geo-alt-fill text-primary me-1"></i> Donation Origin Location
+                        </label>
+                        <p class="text-muted small mb-2">Used strictly for regional disaster relief analytics. No GPS or exact home address stored.</p>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted">Country</label>
+                                <input type="text" class="form-control" value="India" readonly>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted">State <span class="text-danger">*</span></label>
+                                {{ form.state }}
+                                {% if form.state.errors %}<div class="text-danger small mt-1">{{ form.state.errors }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted">City / District <span class="text-danger">*</span></label>
+                                {{ form.city }}
+                                {% if form.city.errors %}<div class="text-danger small mt-1">{{ form.city.errors }}</div>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Collection Location -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Drop-off / Collection Point</label>
+                        {{ form.collection_location }}
+                        {% if form.collection_location.errors %}<div class="text-danger small">{{ form.collection_location.errors }}</div>{% endif %}
+                    </div>
+
+                    <!-- Donor Details -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Donor / Organization Name</label>
+                            {{ form.donor_name }}
+                            {% if form.donor_name.errors %}<div class="text-danger small">{{ form.donor_name.errors }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Email Address</label>
+                            {{ form.donor_email }}
+                            {% if form.donor_email.errors %}<div class="text-danger small">{{ form.donor_email.errors }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Phone Number (Optional)</label>
+                        {{ form.donor_phone }}
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Packaging / Transit Remarks (Optional)</label>
+                        {{ form.remarks }}
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-dt-success btn-lg py-3 fw-bold">
+                            <i class="bi bi-box-seam me-1"></i> Register Material Donation &amp; Generate QR
+                        </button>
+                        <a href="{% url 'donations:donate' %}" class="btn btn-link text-muted">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{{ requirement_sync_map|json_script:"material-requirement-sync-data" }}
+{% endblock %}

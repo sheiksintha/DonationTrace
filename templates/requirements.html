@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block title %}Relief Requirements & Urgent Needs — DonationTrace{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+        <div>
+            <span class="badge bg-danger-subtle text-danger px-3 py-2 rounded-pill fw-bold mb-2">CAMP REQUIREMENT RADAR</span>
+            <h1 class="fw-bold mb-1">Disaster Relief Requirements</h1>
+            <p class="text-muted mb-0">Browse real-time material requirements verified by camp managers on the ground.</p>
+        </div>
+        <div class="mt-3 mt-md-0">
+            <a href="{% url 'donations:donate_material' %}" class="btn btn-dt-success fw-bold">
+                <i class="bi bi-box-seam me-1"></i> General Material Donation
+            </a>
+        </div>
+    </div>
+
+    <!-- Filters & Search Form -->
+    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white mb-4">
+        <form method="GET" class="row g-2 align-items-center">
+            <!-- Search -->
+            <div class="col-md-4">
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-0"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" class="form-control bg-light border-0" placeholder="Search item, camp, or city..." value="{{ search_query }}">
+                </div>
+            </div>
+
+            <!-- Priority Filter -->
+            <div class="col-md-3">
+                <select name="priority" class="form-select bg-light border-0" data-auto-submit="true">
+                    <option value="ALL" {% if priority_filter == 'ALL' %}selected{% endif %}>All Priorities</option>
+                    <option value="URGENT" {% if priority_filter == 'URGENT' %}selected{% endif %}>🚨 Urgent Priority</option>
+                    <option value="HIGH" {% if priority_filter == 'HIGH' %}selected{% endif %}>⚡ High Priority</option>
+                    <option value="MEDIUM" {% if priority_filter == 'MEDIUM' %}selected{% endif %}>🔷 Medium Priority</option>
+                    <option value="LOW" {% if priority_filter == 'LOW' %}selected{% endif %}>⚪ Low Priority</option>
+                </select>
+            </div>
+
+            <!-- Fulfillment Status Filter -->
+            <div class="col-md-3">
+                <select name="status" class="form-select bg-light border-0" data-auto-submit="true">
+                    <option value="ALL" {% if status_filter == 'ALL' %}selected{% endif %}>All Statuses</option>
+                    <option value="UNFULFILLED" {% if status_filter == 'UNFULFILLED' %}selected{% endif %}>⏳ Unfulfilled Needs Only</option>
+                    <option value="FULFILLED" {% if status_filter == 'FULFILLED' %}selected{% endif %}>✅ 100% Fulfilled Only</option>
+                </select>
+            </div>
+
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-dt-primary w-100 fw-bold">Filter</button>
+                {% if search_query or priority_filter != 'ALL' or status_filter != 'ALL' %}
+                    <a href="{% url 'donations:requirements' %}" class="btn btn-outline-secondary" title="Reset Filters"><i class="bi bi-x-lg"></i></a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Requirements Cards Grid -->
+    {% if requirements %}
+        <div class="row g-4">
+            {% for req in requirements %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 border rounded-4 shadow-sm p-4 bg-white d-flex flex-column justify-content-between dt-card">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge priority-{{ req.priority|lower }} fw-bold">{{ req.get_priority_display }}</span>
+                                {% if req.is_fulfilled %}
+                                    <span class="badge bg-success-subtle text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i> FULFILLED</span>
+                                {% else %}
+                                    <span class="badge bg-warning-subtle text-warning-emphasis fw-bold">Active Need</span>
+                                {% endif %}
+                            </div>
+
+                            <h3 class="fw-bold text-dark mb-1">{{ req.item_name }}</h3>
+                            <div class="text-primary fw-semibold small mb-1">
+                                <i class="bi bi-building"></i> {{ req.camp.name }}
+                            </div>
+                            <div class="text-muted small mb-3">
+                                <i class="bi bi-geo-alt"></i> {{ req.camp.location }}
+                            </div>
+
+                            <div class="bg-light p-3 rounded-3 mb-3">
+                                <div class="row g-2 text-center small mb-2">
+                                    <div class="col-4">
+                                        <div class="text-muted">Required</div>
+                                        <div class="fw-bold">{{ req.required_quantity|floatformat:0 }} {{ req.unit }}</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="text-muted">Received</div>
+                                        <div class="fw-bold text-success">{{ req.received_quantity|floatformat:0 }} {{ req.unit }}</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="text-muted">Remaining</div>
+                                        <div class="fw-bold {% if req.is_fulfilled %}text-success{% else %}text-danger{% endif %}">
+                                            {{ req.remaining_quantity|floatformat:0 }} {{ req.unit }}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="progress progress-dt mb-1">
+                                    <div class="progress-bar progress-bar-dt dt-w-{{ req.progress_percentage }}"></div>
+                                </div>
+                                <div class="d-flex justify-content-between small text-muted">
+                                    <span>Progress</span>
+                                    <span>{{ req.progress_percentage }}% fulfilled</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            {% if req.is_fulfilled %}
+                                <button class="btn btn-secondary w-100 fw-bold disabled" disabled>
+                                    <i class="bi bi-check-circle me-1"></i> Requirement Met
+                                </button>
+                            {% else %}
+                                <a href="{% url 'donations:donate_material' %}?requirement_id={{ req.id }}" class="btn btn-dt-primary w-100 fw-bold py-2">
+                                    <i class="bi bi-box-seam me-1"></i> Donate {{ req.item_name }}
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state bg-white border rounded-4 p-5 text-center">
+            <i class="bi bi-clipboard2-x empty-state-icon"></i>
+            <h4 class="fw-bold">No matching relief requirements</h4>
+            <p class="text-muted">Try adjusting your search terms or filters.</p>
+            <a href="{% url 'donations:requirements' %}" class="btn btn-outline-primary">Reset Filters</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

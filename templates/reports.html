@@ -1,0 +1,225 @@
+{% extends 'base.html' %}
+
+{% block title %}Audit Reports &amp; Transparency Ledger — DonationTrace{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="text-center max-w-700 mx-auto mb-5">
+        <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-bold mb-2">TRANSPARENCY
+            REPOSITORY</span>
+        <h1 class="fw-bold mb-2">Public &amp; Logistics Audit Reports</h1>
+        <p class="text-muted">Downloadable, immutable, and live data feeds for donors, relief authorities, and auditors.
+        </p>
+    </div>
+
+    <!-- Live Metric Cards -->
+    <div class="row g-4 text-center mb-5 justify-content-center">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value text-primary">{{ total_donations }}</div>
+                <div class="stat-label">Total Donations Logged</div>
+                <div class="text-muted small mt-1">{{ money_donations }} Financial &bull; {{ material_donations }}
+                    Material</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value text-success">{{ fulfilled_requirements }}/{{ total_requirements }}</div>
+                <div class="stat-label">Relief Needs Fulfilled</div>
+                <div class="text-muted small mt-1">Ground requirements fulfillment ratio</div>
+            </div>
+        </div>
+        {% if is_coordinator %}
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value text-warning">{{ total_payment_proofs }}</div>
+                <div class="stat-label">Payment Proofs</div>
+                <div class="text-muted small mt-1">Audited UPI transactions</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value text-dark">{{ total_events }}</div>
+                <div class="stat-label">Audit Log Milestones</div>
+                <div class="text-muted small mt-1">Immutable transaction ledger entries</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Report Sections -->
+    <div class="row g-4 justify-content-center">
+        {% if is_coordinator %}
+        <!-- 1. Donation Report (Coordinator/Admin Only) -->
+        <div class="col-lg-4 col-md-6">
+            <div
+                class="card h-100 border-0 shadow-sm rounded-4 p-4 bg-white d-flex flex-column justify-content-between dt-card">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="p-2 bg-primary-subtle text-primary rounded-3 fs-3"><i
+                                class="bi bi-wallet2"></i></span>
+                        <h4 class="fw-bold mb-0">Donation Report</h4>
+                    </div>
+                    <p class="text-muted small mb-4">
+                        Comprehensive ledger of all donations received, itemized contribution values, allocated relief
+                        centers, and current delivery milestones.
+                    </p>
+                </div>
+                <div class="d-flex flex-column gap-2">
+                    <a href="{% url 'donations:donation_report' %}" class="btn btn-outline-primary fw-bold">
+                        <i class="bi bi-table me-1"></i> View Live Report
+                    </a>
+                    <a href="{% url 'donations:donation_report_pdf' %}" class="btn btn-dt-primary fw-bold">
+                        <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 2. Relief Requirement Report (Public) -->
+        <div class="col-lg-4 col-md-6">
+            <div
+                class="card h-100 border-0 shadow-sm rounded-4 p-4 bg-white d-flex flex-column justify-content-between dt-card">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="p-2 bg-success-subtle text-success rounded-3 fs-3"><i
+                                class="bi bi-clipboard2-pulse"></i></span>
+                        <h4 class="fw-bold mb-0">Requirements Report</h4>
+                    </div>
+                    <p class="text-muted small mb-4">
+                        Ground-level audit of camp requirements, quantity targets vs received goods, urgent deficits,
+                        and fulfillment percentage rates.
+                    </p>
+                </div>
+                <div class="d-flex flex-column gap-2">
+                    <a href="{% url 'donations:requirement_report' %}" class="btn btn-outline-success fw-bold">
+                        <i class="bi bi-table me-1"></i> View Live Report
+                    </a>
+                    <a href="{% url 'donations:requirement_report_pdf' %}" class="btn btn-dt-success fw-bold">
+                        <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        {% if is_coordinator %}
+        <!-- 3. Audit History Report (Coordinator/Admin Only) -->
+        <div class="col-lg-4 col-md-6">
+            <div
+                class="card h-100 border-0 shadow-sm rounded-4 p-4 bg-white d-flex flex-column justify-content-between dt-card">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="p-2 bg-dark-subtle text-dark rounded-3 fs-3"><i
+                                class="bi bi-shield-check"></i></span>
+                        <h4 class="fw-bold mb-0">Audit Trail Report</h4>
+                    </div>
+                    <p class="text-muted small mb-4">
+                        Traceable, chronological audit trail recording timestamps, operator sign-offs, transit nodes,
+                        and delivery receipts.
+                    </p>
+                </div>
+                <div class="d-flex flex-column gap-2">
+                    <a href="{% url 'donations:audit_report' %}" class="btn btn-outline-dark fw-bold">
+                        <i class="bi bi-table me-1"></i> View Live Report
+                    </a>
+                    <a href="{% url 'donations:audit_report_pdf' %}" class="btn btn-secondary fw-bold text-white">
+                        <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Payment Proofs Report (Coordinator/Admin Only) -->
+        <div class="col-lg-4 col-md-6">
+            <div
+                class="card h-100 border-0 shadow-sm rounded-4 p-4 bg-white d-flex flex-column justify-content-between dt-card">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="p-2 bg-info-subtle text-info-emphasis rounded-3 fs-3"><i
+                                class="bi bi-receipt"></i></span>
+                        <h4 class="fw-bold mb-0">Payment Proofs Report</h4>
+                    </div>
+                    <p class="text-muted small mb-4">
+                        Audited record of all UPI transaction references, OCR status detections, and coordinator
+                        authorization states.
+                    </p>
+                </div>
+                <div class="d-flex flex-column gap-2">
+                    <a href="{% url 'donations:payment_proofs_report' %}" class="btn btn-outline-info fw-bold">
+                        <i class="bi bi-table me-1"></i> View Live Report
+                    </a>
+                    <a href="{% url 'donations:payment_proofs_report_pdf' %}" class="btn btn-info text-white fw-bold">
+                        <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Delivery Proofs Report (Coordinator/Admin Only) -->
+        <div class="col-lg-4 col-md-6">
+            <div
+                class="card h-100 border-0 shadow-sm rounded-4 p-4 bg-white d-flex flex-column justify-content-between dt-card">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="p-2 bg-warning-subtle text-warning-emphasis rounded-3 fs-3"><i
+                                class="bi bi-camera"></i></span>
+                        <h4 class="fw-bold mb-0">Delivery Proofs Report</h4>
+                    </div>
+                    <p class="text-muted small mb-4">
+                        Ground delivery confirmations verified by relief camp managers with timestamps and receipt
+                        verification metadata.
+                    </p>
+                </div>
+                <div class="d-flex flex-column gap-2">
+                    <a href="{% url 'donations:delivery_proofs_report' %}"
+                        class="btn btn-outline-warning text-dark fw-bold">
+                        <i class="bi bi-table me-1"></i> View Live Report
+                    </a>
+                    <a href="{% url 'donations:delivery_proofs_report_pdf' %}"
+                        class="btn btn-warning text-dark fw-bold">
+                        <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 6. State-wise Donation Report (Public Aggregate) -->
+        <div class="col-lg-4 col-md-6">
+            <div
+                class="card h-100 border-0 shadow-sm rounded-4 p-4 bg-white d-flex flex-column justify-content-between dt-card">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="p-2 bg-danger-subtle text-danger rounded-3 fs-3"><i
+                                class="bi bi-globe-asia-australia"></i></span>
+                        <h4 class="fw-bold mb-0">State Impact Report</h4>
+                    </div>
+                    <p class="text-muted small mb-4">
+                        Geographic impact breakdown summarizing total donation count, financial volume (₹), and material
+                        shipments by Indian state.
+                    </p>
+                </div>
+                <div class="d-flex flex-column gap-2">
+                    <a href="{% url 'donations:state_impact_report' %}" class="btn btn-outline-danger fw-bold">
+                        <i class="bi bi-table me-1"></i> View Live Report
+                    </a>
+                    <a href="{% url 'donations:state_impact_report_pdf' %}" class="btn btn-danger fw-bold text-white">
+                        <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if not is_coordinator %}
+    <div class="alert alert-light border rounded-4 mt-4 text-center small text-muted">
+        <i class="bi bi-lock-fill text-primary me-1"></i>
+        Detailed donation ledgers, payment transaction logs, delivery proof logs, and audit trail downloads are
+        restricted to authorized coordinators and administrators.
+        Donors can view their individual contribution details and verified proofs from the <a
+            href="{% url 'donations:dashboard' %}" class="fw-semibold">Donor Dashboard</a>.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

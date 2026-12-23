@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}Immutable Audit Trail Report — DonationTrace{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-lg-5 py-5">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+        <div>
+            <a href="{% url 'donations:reports' %}" class="btn btn-outline-secondary btn-sm mb-2">
+                <i class="bi bi-arrow-left me-1"></i> Back to Reports
+            </a>
+            <h1 class="fw-bold mb-1">Transaction Audit Trail Report</h1>
+            <p class="text-muted mb-0">Chronological, tamper-evident log of all verified operations.</p>
+        </div>
+        <div class="mt-3 mt-md-0">
+            <a href="{% url 'donations:audit_report_pdf' %}" class="btn btn-secondary fw-bold text-white">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Download Audit PDF
+            </a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover table-dt mb-0">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Donation ID</th>
+                        <th>Status Transition</th>
+                        <th>Logistics Node / Location</th>
+                        <th>Logged By</th>
+                        <th>Audit Remarks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ev in events %}
+                        <tr>
+                            <td class="small text-muted text-nowrap">
+                                {{ ev.timestamp|date:"Y-m-d H:i:s" }}
+                            </td>
+                            <td>
+                                <a href="{% url 'donations:track_detail' donation_code=ev.donation.donation_code %}" class="fw-bold text-primary text-decoration-none">
+                                    {{ ev.donation.donation_code }}
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge badge-status badge-{{ ev.status|lower }}">{{ ev.get_status_display }}</span>
+                            </td>
+                            <td>
+                                <i class="bi bi-geo-alt text-muted me-1"></i> {{ ev.location|default:"Central Transit Point" }}
+                            </td>
+                            <td>
+                                {% if ev.updated_by %}
+                                    <span class="fw-semibold">{{ ev.updated_by.get_full_name|default:ev.updated_by.username }}</span>
+                                    {% if ev.updated_by.is_superuser %}
+                                        <span class="badge bg-danger-subtle text-danger small">Admin</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-muted">{{ ev.updated_by_name|default:"System Log" }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-dark small">
+                                {{ ev.remarks|default:"Event verified and recorded." }}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">No audit trail events logged yet.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

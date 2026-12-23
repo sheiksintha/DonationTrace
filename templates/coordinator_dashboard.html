@@ -1,0 +1,399 @@
+{% extends 'base.html' %}
+
+{% block title %}Coordinator Operations Desk — DonationTrace{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-lg-5 py-4">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+        <div>
+            <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-bold mb-2">COORDINATOR LOGISTICS DESK</span>
+            <h1 class="fw-bold mb-1">Disaster Relief Operations Hub</h1>
+            <p class="text-muted mb-0">Authorize incoming donations, verify payment proofs, monitor delivery proofs, and route supplies.</p>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex flex-wrap gap-2">
+            <a href="{% url 'donations:india_analytics' %}" class="btn btn-outline-primary fw-bold">
+                <i class="bi bi-graph-up me-1"></i> India Analytics
+            </a>
+            <a href="{% url 'donations:reports' %}" class="btn btn-outline-dark fw-bold">
+                <i class="bi bi-file-earmark-bar-graph me-1"></i> Reports &amp; Audits
+            </a>
+            {% if user.is_superuser %}
+            <a href="/admin/" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary">
+                <i class="bi bi-gear me-1"></i> Admin
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Operations Metrics Row (PART 28) -->
+    <div class="row g-3 mb-4 text-center">
+        <div class="col-6 col-md-3 col-lg-2">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+                <div class="stat-value text-dark fs-3 fw-bold">{{ total_count }}</div>
+                <div class="stat-label text-muted small">Total Donations</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-top border-3 border-success">
+                <div class="stat-value text-success fs-3 fw-bold">₹{{ total_money|floatformat:0 }}</div>
+                <div class="stat-label text-muted small">Total Money (UPI)</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-top border-3 border-warning">
+                <div class="stat-value text-warning fs-3 fw-bold">{{ pending_payment_proofs.count }}</div>
+                <div class="stat-label text-muted small">Payment Proofs</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+                <div class="stat-value text-info fs-3 fw-bold">{{ in_transit_count }}</div>
+                <div class="stat-label text-muted small">In Transit</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-top border-3 border-success">
+                <div class="stat-value text-success fs-3 fw-bold">{{ delivered_count }}</div>
+                <div class="stat-label text-muted small">Delivered</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-top border-3 border-danger">
+                <div class="stat-value text-danger fs-3 fw-bold">{{ unfulfilled_reqs }}</div>
+                <div class="stat-label text-muted small">Unfulfilled Needs</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nav Tabs for Operations Modules -->
+    <ul class="nav nav-pills mb-4 gap-2" id="coordinatorTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active fw-bold px-4 rounded-pill" id="donations-tab" data-bs-toggle="tab" data-bs-target="#donations-tab-pane" type="button" role="tab">
+                <i class="bi bi-box-seam me-1"></i> Logistics Router ({{ donations.count }})
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold px-4 rounded-pill position-relative" id="payments-tab" data-bs-toggle="tab" data-bs-target="#payments-tab-pane" type="button" role="tab">
+                <i class="bi bi-receipt me-1"></i> Payment Proof Review
+                {% if pending_payment_proofs %}
+                    <span class="badge bg-danger rounded-pill ms-1">{{ pending_payment_proofs.count }}</span>
+                {% endif %}
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold px-4 rounded-pill position-relative" id="deliveries-tab" data-bs-toggle="tab" data-bs-target="#deliveries-tab-pane" type="button" role="tab">
+                <i class="bi bi-camera me-1"></i> Delivery Proof Review
+                {% if pending_delivery_proofs %}
+                    <span class="badge bg-warning text-dark rounded-pill ms-1">{{ pending_delivery_proofs.count }}</span>
+                {% endif %}
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="coordinatorTabsContent">
+        <!-- TAB 1: ALL DONATIONS & LOGISTICS ROUTER -->
+        <div class="tab-pane fade show active" id="donations-tab-pane" role="tabpanel">
+            <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+                <div class="card-header bg-white border-bottom p-3 p-md-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h4 class="fw-bold mb-0">Donation Dispatch &amp; Logistics Pipeline</h4>
+                    <span class="badge bg-light text-dark border">{{ donations.count }} Record{% if donations.count != 1 %}s{% endif %}</span>
+                </div>
+
+                {% if donations %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-dt mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Donation ID</th>
+                                    <th>Type</th>
+                                    <th>Item / Value</th>
+                                    <th>Origin Location</th>
+                                    <th>Donor</th>
+                                    <th>Assigned Camp</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Coordinator Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for d in donations %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'donations:coordinator_donation_detail' pk=d.pk %}" class="fw-bold text-primary text-decoration-none font-monospace">
+                                                {{ d.donation_code }}
+                                            </a>
+                                        </td>
+                                        <td>
+                                            {% if d.donation_type == 'MONEY' %}
+                                                <span class="badge bg-success-subtle text-success fw-bold"><i class="bi bi-currency-rupee"></i> Money</span>
+                                            {% else %}
+                                                <span class="badge bg-primary-subtle text-primary fw-bold"><i class="bi bi-box-seam"></i> Material</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="fw-bold text-dark">{{ d.display_item_or_amount }}</div>
+                                            <small class="text-muted">{{ d.campaign }}</small>
+                                        </td>
+                                        <td>
+                                            <div class="small">{{ d.city }}, {{ d.state }}</div>
+                                        </td>
+                                        <td>
+                                            <div class="small fw-semibold">{{ d.donor_name|default:"Anonymous" }}</div>
+                                            {% if d.donor_email %}
+                                                <div class="small text-muted text-break">{{ d.donor_email }}</div>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if d.relief_camp %}
+                                                <div class="fw-semibold text-dark"><i class="bi bi-geo-alt-fill text-danger me-1"></i> {{ d.relief_camp.name }}</div>
+                                            {% else %}
+                                                <span class="badge bg-warning-subtle text-warning">Unallocated</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <span class="badge badge-status badge-{{ d.status|lower }}">{{ d.get_status_display }}</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="d-flex flex-wrap justify-content-end gap-1">
+                                                {% if d.status == 'CREATED' or d.status == 'COLLECTED' %}
+                                                    {% if d.donation_type == 'MATERIAL' or d.payment_proof and d.payment_proof.verification_status == 'VERIFIED' %}
+                                                        <form action="{% url 'donations:coordinator_verify' pk=d.pk %}" method="POST" class="d-inline">
+                                                            {% csrf_token %}
+                                                            <button type="submit" class="btn btn-sm btn-outline-info text-nowrap" title="Quick Verify">
+                                                                <i class="bi bi-shield-check"></i> Verify
+                                                            </button>
+                                                        </form>
+                                                    {% endif %}
+                                                {% endif %}
+
+                                                <a href="{% url 'donations:coordinator_donation_detail' pk=d.pk %}" class="btn btn-sm btn-outline-primary text-nowrap" title="Manage & Route">
+                                                    <i class="bi bi-sliders"></i> Manage
+                                                </a>
+                                                <a href="{% url 'donations:track_detail' donation_code=d.donation_code %}" class="btn btn-sm btn-outline-secondary" title="Public Tracking" target="_blank" rel="noopener noreferrer">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state p-5 text-center">
+                        <i class="bi bi-inbox empty-state-icon fs-1 text-muted mb-2 d-block"></i>
+                        <h5 class="fw-bold">No donations logged yet</h5>
+                        <p class="text-muted small">The donation pipeline is currently clear.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- TAB 2: PAYMENT PROOFS REVIEW QUEUE (PART 29) -->
+        <div class="tab-pane fade" id="payments-tab-pane" role="tabpanel">
+            <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+                <div class="card-header bg-white border-bottom p-3 p-md-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h4 class="fw-bold mb-0">UPI Payment Proof Review Queue</h4>
+                        <p class="text-muted small mb-0">Audit screenshots, OCR detected transaction IDs, and confidence ratings.</p>
+                    </div>
+                    <span class="badge bg-primary">{{ pending_payment_proofs.count }} Pending Review</span>
+                </div>
+
+                {% if pending_payment_proofs %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-dt mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Donation ID</th>
+                                    <th>Donor</th>
+                                    <th>Amount</th>
+                                    <th>Transaction ID / UTR</th>
+                                    <th>OCR Analysis</th>
+                                    <th>Screenshot</th>
+                                    <th>Uploaded</th>
+                                    <th class="text-end">Review Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for proof in pending_payment_proofs %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'donations:coordinator_donation_detail' pk=proof.donation.pk %}" class="fw-bold font-monospace text-primary text-decoration-none">
+                                                {{ proof.donation.donation_code }}
+                                            </a>
+                                        </td>
+                                        <td>
+                                            <div class="small fw-bold">{{ proof.donation.donor_name|default:"Donor" }}</div>
+                                            <div class="small text-muted text-break">{{ proof.donation.donor_email }}</div>
+                                        </td>
+                                        <td>
+                                            <div class="fw-bold text-success fs-6">₹{{ proof.donation.amount }}</div>
+                                        </td>
+                                        <td>
+                                            <code class="fw-bold text-primary fs-6">{{ proof.transaction_id }}</code>
+                                            {% if proof.is_user_provided_id %}
+                                                <span class="badge bg-secondary-subtle text-secondary small d-block">User-provided</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="small">Status: <strong class="text-success">{{ proof.detected_status }}</strong></div>
+                                            <div class="small">Confidence: <strong>{{ proof.ocr_confidence }}%</strong></div>
+                                            <span class="badge {% if proof.verification_status == 'MANUAL_REVIEW' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %} small">
+                                                {{ proof.get_verification_status_display }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {% if proof.image %}
+                                                <a href="{{ proof.image.url }}" target="_blank" rel="noopener noreferrer">
+                                                    <img src="{{ proof.image.url }}" alt="Screenshot" class="rounded border shadow-sm dt-thumb-md">
+                                                </a>
+                                            {% else %}
+                                                <span class="text-muted small">No image</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="small text-muted">
+                                            {{ proof.uploaded_at|date:"M d, H:i" }}
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="d-flex flex-wrap gap-1 justify-content-end">
+                                                <!-- Verify Button -->
+                                                <form action="{% url 'donations:coordinator_verify_payment_proof' pk=proof.pk %}" method="POST" class="d-inline">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-success fw-bold text-nowrap">
+                                                        <i class="bi bi-check2"></i> Verify
+                                                    </button>
+                                                </form>
+
+                                                <!-- Reject Modal Trigger -->
+                                                <button type="button" class="btn btn-sm btn-outline-danger text-nowrap" data-bs-toggle="modal" data-bs-target="#rejectModal{{ proof.pk }}">
+                                                    <i class="bi bi-x"></i> Reject
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="p-5 text-center text-muted">
+                        <i class="bi bi-shield-check fs-1 text-success d-block mb-2"></i>
+                        <h5 class="fw-bold text-dark">No Pending Payment Proofs</h5>
+                        <p class="small mb-0">All submitted UPI payment proofs have been audited.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- TAB 3: DELIVERY PROOFS REVIEW QUEUE (PART 30) -->
+        <div class="tab-pane fade" id="deliveries-tab-pane" role="tabpanel">
+            <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+                <div class="card-header bg-white border-bottom p-3 p-md-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h4 class="fw-bold mb-0">Camp Ground Delivery Proofs</h4>
+                        <p class="text-muted small mb-0">Verified photos and video documentation submitted by camp teams.</p>
+                    </div>
+                    <span class="badge bg-success">{{ pending_delivery_proofs.count }} Active</span>
+                </div>
+
+                {% if pending_delivery_proofs %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-dt mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Donation ID</th>
+                                    <th>Relief Camp</th>
+                                    <th>Uploaded By</th>
+                                    <th>Media Preview</th>
+                                    <th>Caption / Remarks</th>
+                                    <th>Timestamp</th>
+                                    <th class="text-end">Audit</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for dproof in pending_delivery_proofs %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'donations:coordinator_donation_detail' pk=dproof.donation.pk %}" class="fw-bold font-monospace text-primary text-decoration-none">
+                                                {{ dproof.donation.donation_code }}
+                                            </a>
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold text-dark">{{ dproof.donation.relief_camp.name }}</div>
+                                            <small class="text-muted">{{ dproof.donation.relief_camp.location }}</small>
+                                        </td>
+                                        <td>
+                                            <div class="small fw-bold">{{ dproof.uploaded_by.get_full_name|default:dproof.uploaded_by.username }}</div>
+                                            <span class="badge bg-secondary-subtle text-secondary small">Camp Staff</span>
+                                        </td>
+                                        <td>
+                                            {% if dproof.image %}
+                                                <a href="{{ dproof.image.url }}" target="_blank" rel="noopener noreferrer">
+                                                    <img src="{{ dproof.image.url }}" alt="Proof" class="rounded border shadow-sm dt-thumb-md">
+                                                </a>
+                                            {% endif %}
+                                            {% if dproof.video %}
+                                                <a href="{{ dproof.video.url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary ms-1">
+                                                    <i class="bi bi-play"></i> Video
+                                                </a>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="small text-secondary">{{ dproof.caption|default:"Confirmed delivery" }}</div>
+                                        </td>
+                                        <td class="small text-muted">{{ dproof.uploaded_at|date:"M d, H:i" }}</td>
+                                        <td class="text-end">
+                                            <form action="{% url 'donations:coordinator_verify_delivery_proof' pk=dproof.pk %}" method="POST" class="d-inline">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-sm btn-success fw-bold">
+                                                    <i class="bi bi-check-circle me-1"></i> Verify
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="p-5 text-center text-muted">
+                        <i class="bi bi-patch-check fs-1 text-success d-block mb-2"></i>
+                        <h5 class="fw-bold text-dark">No Pending Delivery Proof Audits</h5>
+                        <p class="small mb-0">All uploaded ground delivery proofs have been audited and verified.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Proof Rejection Modals (rendered outside .table-responsive / .overflow-hidden wrappers) -->
+{% for proof in pending_payment_proofs %}
+    <div class="modal fade text-start" id="rejectModal{{ proof.pk }}" tabindex="-1" aria-labelledby="rejectModalLabel{{ proof.pk }}" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header bg-danger-subtle rounded-top-4">
+                    <h5 class="modal-title fw-bold text-danger" id="rejectModalLabel{{ proof.pk }}">Reject Payment Proof</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form action="{% url 'donations:coordinator_reject_payment_proof' pk=proof.pk %}" method="POST">
+                    {% csrf_token %}
+                    <div class="modal-body p-4">
+                        <p class="small text-muted mb-2">
+                            Donation: <strong>{{ proof.donation.donation_code }}</strong> (₹{{ proof.donation.amount }})<br>
+                            Txn ID: <code>{{ proof.transaction_id }}</code>
+                        </p>
+                        <label class="form-label fw-bold small">Reason for Rejection <span class="text-danger">*</span></label>
+                        <textarea name="rejection_reason" class="form-control" rows="3" required placeholder="e.g. Transaction ID could not be verified with bank or screenshot was illegible."></textarea>
+                    </div>
+                    <div class="modal-footer bg-light rounded-bottom-4">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger btn-sm fw-bold">Confirm Rejection</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+{% endfor %}
+{% endblock %}

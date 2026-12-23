@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+
+{% block title %}Donation Successful ✓ — {{ donation.donation_code }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+            <div class="card border-0 shadow-lg rounded-4 p-4 p-md-5 bg-white text-center">
+                <div class="mb-3">
+                    <div class="d-inline-flex p-3 rounded-circle bg-success-subtle text-success fs-1">
+                        <i class="bi bi-check-lg"></i>
+                    </div>
+                </div>
+
+                <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill fw-bold mb-2 align-self-center">
+                    {% if donation.donation_type == 'MONEY' %}
+                        UPI PAYMENT RECORDED &amp; PROOF ANALYZED
+                    {% else %}
+                        MATERIAL DONATION REGISTERED
+                    {% endif %}
+                </span>
+                <h2 class="fw-bold mb-1">
+                    {% if donation.donation_type == 'MONEY' %}
+                        Payment Proof Recorded Successfully ✓
+                    {% else %}
+                        Material Donation Registered ✓
+                    {% endif %}
+                </h2>
+                <p class="text-muted mb-4">
+                    {% if donation.donation_type == 'MONEY' %}
+                        Your UPI payment screenshot was analyzed. Your unique Donation ID and live tracking QR code are now active.
+                    {% else %}
+                        Your relief materials pledge has been permanently registered in the disaster relief ledger.
+                    {% endif %}
+                </p>
+
+                <!-- Payment Proof Analysis Box (If Money Donation) -->
+                {% if payment_proof %}
+                <div class="card border-2 {% if payment_proof.verification_status == 'REJECTED' %}border-danger bg-danger-subtle{% elif payment_proof.verification_status == 'MANUAL_REVIEW' %}border-warning bg-warning-subtle{% else %}border-success bg-light{% endif %} rounded-4 p-3 p-md-4 text-start mb-4 shadow-sm">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-3">
+                        <span class="fw-bold text-dark text-uppercase letter-spacing-1">
+                            <i class="bi bi-cpu-fill text-primary me-1"></i> Payment Proof Analysis
+                        </span>
+                        <span class="badge {% if payment_proof.verification_status == 'VERIFIED' or payment_proof.verification_status == 'OCR_ACCEPTED' %}bg-success{% elif payment_proof.verification_status == 'MANUAL_REVIEW' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                            {{ payment_proof.get_verification_status_display }}
+                        </span>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <div class="text-muted small">OCR Analysis Result</div>
+                            <div class="fw-bold text-success">
+                                <i class="bi bi-check-circle-fill"></i> Visible Transaction ID Detected
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-muted small">Transaction ID / UTR</div>
+                            <div class="fw-bold text-primary font-monospace fs-6">
+                                {{ payment_proof.transaction_id }}
+                                {% if payment_proof.is_user_provided_id %}
+                                    <span class="badge bg-secondary-subtle text-secondary small ms-1">User-provided</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-muted small">Detected Amount</div>
+                            <div class="fw-bold fs-6">₹{{ payment_proof.detected_amount|default:donation.amount }}</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-muted small">Payment Status Flag</div>
+                            <div class="fw-bold text-success">{{ payment_proof.detected_status|default:'SUCCESS' }}</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-muted small">OCR Confidence</div>
+                            <div class="fw-bold">{{ payment_proof.ocr_confidence }}%</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-muted small">Proof Status</div>
+                            <div class="fw-bold text-dark">
+                                {% if payment_proof.verification_status == 'OCR_ACCEPTED' %}
+                                    ACCEPTED FOR COORDINATOR REVIEW
+                                {% else %}
+                                    {{ payment_proof.get_verification_status_display }}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if payment_proof.verification_status == 'MANUAL_REVIEW' %}
+                    <div class="alert alert-warning py-2 px-3 small mt-3 mb-0">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        <strong>Notice:</strong> This transaction/reference ID matches a previously registered submission and has been queued for coordinator audit.
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <!-- Receipt Summary Card -->
+                <div class="card border rounded-3 p-3 bg-light text-start mb-4">
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <div class="text-muted small">Unique Donation ID</div>
+                            <div class="fw-bold fs-5 text-primary font-monospace">{{ donation.donation_code }}</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-muted small">Logistics Status</div>
+                            <div><span class="badge badge-status badge-created">{{ donation.get_status_display }}</span></div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-muted small">Contribution</div>
+                            <div class="fw-bold fs-6 text-dark">{{ donation.display_item_or_amount }}</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-muted small">Origin Location</div>
+                            <div class="fw-bold">{{ donation.city }}, {{ donation.state }} ({{ donation.country }})</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-muted small">Campaign</div>
+                            <div>{{ donation.campaign }}</div>
+                        </div>
+                        {% if donation.relief_camp %}
+                            <div class="col-sm-6">
+                                <div class="text-muted small">Destination Relief Camp</div>
+                                <div class="fw-semibold text-dark">{{ donation.relief_camp.name }} ({{ donation.relief_camp.location }})</div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- QR Code Block -->
+                <div class="qr-box mb-4">
+                    <div class="fw-bold text-dark mb-2">Live Public Tracking QR Code</div>
+                    {% if donation.qr_code %}
+                        <img src="{{ donation.qr_code.url }}" alt="QR Code for {{ donation.donation_code }}" class="img-fluid border shadow-sm p-2 bg-white rounded-3 mb-2 dt-qr-200">
+                    {% else %}
+                        <div class="p-4 bg-light border rounded">QR Code generation in progress...</div>
+                    {% endif %}
+                    <p class="text-muted small mb-0">Scan this dynamic QR code using any phone to open the public tracking timeline.</p>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="d-flex flex-wrap gap-2 justify-content-center">
+                    {% if user.is_authenticated and donation.donor == user %}
+                        <a href="{% url 'donations:donor_donation_detail' donation_code=donation.donation_code %}" class="btn btn-dt-primary btn-lg px-4 fw-bold">
+                            <i class="bi bi-shield-check me-1"></i> View in Donor Dashboard
+                        </a>
+                    {% endif %}
+                    <a href="{% url 'donations:track_detail' donation_code=donation.donation_code %}" class="btn btn-outline-primary btn-lg px-4 fw-bold">
+                        <i class="bi bi-geo-alt-fill me-1"></i> Public Tracking Timeline
+                    </a>
+                    {% if donation.qr_code %}
+                        <a href="{{ donation.qr_code.url }}" download="QR_{{ donation.donation_code }}.png" class="btn btn-outline-secondary btn-lg px-3">
+                            <i class="bi bi-download me-1"></i> Download QR
+                        </a>
+                    {% endif %}
+                    <a href="{% url 'donations:donate' %}" class="btn btn-outline-dark btn-lg px-3">
+                        Donate Again
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

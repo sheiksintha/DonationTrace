@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+
+{% block title %}Tracking {{ donation.donation_code }} — DonationTrace{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row gy-4">
+        <!-- Main Tracking Column -->
+        <div class="col-lg-8">
+            <!-- Header Card -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-bold">Donation Tracking ID</span>
+                        <h2 class="fw-bold text-primary mb-0">{{ donation.donation_code }}</h2>
+                    </div>
+                    <div>
+                        <span class="badge badge-status badge-{{ donation.status|lower }} fs-6 px-3 py-2">
+                            {{ donation.get_status_display }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Horizontal Step Tracker -->
+                <div class="step-tracker-wrap">
+                    <div class="step-tracker">
+                        {% for st in all_statuses %}
+                            <div class="step-item {% if forloop.counter0 < current_idx %}completed{% elif forloop.counter0 == current_idx %}active{% endif %}">
+                                <div class="step-circle">
+                                    {% if forloop.counter0 < current_idx %}
+                                        <i class="bi bi-check-lg"></i>
+                                    {% else %}
+                                        {{ forloop.counter }}
+                                    {% endif %}
+                                </div>
+                                <div class="step-label">{{ st }}</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Info Grid -->
+                <div class="row g-3 p-3 bg-light rounded-3 mt-2">
+                    <div class="col-sm-6 col-md-3">
+                        <div class="text-muted small">Donation Type</div>
+                        <div class="fw-bold">{{ donation.get_donation_type_display }}</div>
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <div class="text-muted small">Item / Value</div>
+                        <div class="fw-bold text-dark">{{ donation.display_item_or_amount }}</div>
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <div class="text-muted small">Relief Campaign</div>
+                        <div class="fw-bold">{{ donation.campaign }}</div>
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <div class="text-muted small">Destination Camp</div>
+                        <div class="fw-bold text-primary">
+                            {% if donation.relief_camp %}
+                                {{ donation.relief_camp.name }}
+                            {% else %}
+                                <span class="text-muted">Awaiting Allocation</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vertical Timeline Card -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                    <h4 class="fw-bold mb-0">
+                        <i class="bi bi-clock-history text-primary me-2"></i> Journey Audit Trail
+                    </h4>
+                    <span class="badge bg-secondary-subtle text-secondary">{{ tracking_events|length }} Logged Events</span>
+                </div>
+
+                {% if tracking_events %}
+                    <div class="timeline-vertical">
+                        {% for event in tracking_events %}
+                            <div class="timeline-item">
+                                <div class="timeline-marker">
+                                    <i class="bi bi-check-lg"></i>
+                                </div>
+                                <div class="timeline-content">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                            <span class="badge badge-status badge-{{ event.status|lower }}">{{ event.get_status_display }}</span>
+                                            {% if event.location %}
+                                                <span class="text-muted small"><i class="bi bi-geo-alt"></i> {{ event.location }}</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="timeline-time">
+                                            <i class="bi bi-calendar3 me-1"></i> {{ event.timestamp|date:"M d, Y" }} &bull; {{ event.timestamp|time:"h:i A" }}
+                                        </div>
+                                    </div>
+                                    <p class="mb-1 text-dark">{{ event.remarks }}</p>
+                                    <div class="text-muted small">
+                                        <i class="bi bi-person-check me-1"></i> Recorded by:
+                                        <strong>{{ event.public_actor }}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-hourglass-split fs-2"></i>
+                        <p class="mt-2 mb-0">No tracking events recorded yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Public Delivery Proof (Only if marked public) -->
+            {% if public_delivery_proofs %}
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mt-4">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-patch-check-fill text-success me-2"></i> Public Verified Delivery Proof</h5>
+                    <div class="row g-3">
+                        {% for proof in public_delivery_proofs %}
+                            <div class="col-md-6">
+                                <div class="border rounded-3 p-2 bg-light text-center">
+                                    {% if proof.image %}
+                                        <a href="{{ proof.image.url }}" target="_blank" rel="noopener noreferrer">
+                                            <img src="{{ proof.image.url }}" alt="Public Delivery Proof" class="img-fluid rounded border mb-2 dt-public-proof-img">
+                                        </a>
+                                    {% endif %}
+                                    <div class="small fw-semibold text-dark">{{ proof.caption|default:"Camp ground delivery confirmed" }}</div>
+                                    <div class="small text-muted">{{ proof.uploaded_at|date:"M d, Y" }}</div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar Column (QR Code & Quick Links) -->
+        <div class="col-lg-4">
+            <!-- QR Code Card -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white text-center mb-4">
+                <h5 class="fw-bold mb-3">Verification QR Code</h5>
+                {% if donation.qr_code %}
+                    <div class="p-2 border rounded-3 bg-light d-inline-block mb-3">
+                        <img src="{{ donation.qr_code.url }}" alt="QR Code" class="img-fluid dt-qr-200">
+                    </div>
+                    <div class="d-grid gap-2">
+                        <a href="{{ donation.qr_code.url }}" download="QR_{{ donation.donation_code }}.png" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-download me-1"></i> Download QR Image
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="p-4 bg-light border rounded text-muted">QR code generating...</div>
+                {% endif %}
+                <p class="text-muted small mt-3 mb-0">
+                    This QR code directly resolves to this public verification URL for on-ground audits and camp receipts.
+                </p>
+            </div>
+
+            <!-- Relief Camp Details Card -->
+            {% if donation.relief_camp %}
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                    <h5 class="fw-bold mb-2"><i class="bi bi-building me-1 text-primary"></i> Receiving Camp</h5>
+                    <div class="fw-bold fs-6 text-dark">{{ donation.relief_camp.name }}</div>
+                    <div class="text-muted small mb-2"><i class="bi bi-geo-alt"></i> {{ donation.relief_camp.location }}</div>
+                    <p class="text-muted small mb-2">{{ donation.relief_camp.description }}</p>
+                    <div class="small"><strong>Camp Contact:</strong> {{ donation.relief_camp.contact }}</div>
+                </div>
+            {% endif %}
+
+            <!-- Quick Action Links -->
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">
+                <a href="{% url 'donations:donate' %}" class="btn btn-dt-primary w-100 fw-bold mb-2">
+                    <i class="bi bi-heart-fill text-danger me-1"></i> Make Another Donation
+                </a>
+                <a href="{% url 'donations:track' %}" class="btn btn-link text-muted small">
+                    Search Another ID
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

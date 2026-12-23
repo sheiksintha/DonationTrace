@@ -1,0 +1,261 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Donate Money (UPI Only) — DonationTrace{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9 col-xl-8">
+            <div class="card border-0 shadow-lg rounded-4 p-4 p-md-5 bg-white">
+                <!-- Header -->
+                <div class="d-flex align-items-center gap-3 mb-4 border-bottom pb-3">
+                    <span class="fs-1">💰</span>
+                    <div>
+                        <h2 class="fw-bold mb-1">Donate Money</h2>
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <span class="badge bg-success text-white fw-bold px-3 py-1">PAYMENT METHOD: UPI ONLY</span>
+                            <span class="text-muted small">Instant QR &bull; Zero Gateway Cut</span>
+                        </div>
+                    </div>
+                </div>
+
+                <form method="POST" enctype="multipart/form-data" novalidate id="moneyDonationForm">
+                    {% csrf_token %}
+                    {{ form.payment_method }}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger mb-4">{{ form.non_field_errors }}</div>
+                    {% endif %}
+
+                    <!-- Step 1: Campaign -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">
+                            <span class="badge bg-primary me-1">1</span> Select Relief Campaign
+                        </label>
+                        {{ form.campaign }}
+                        {% if form.campaign.errors %}<div class="text-danger small mt-1">{{ form.campaign.errors }}
+                        </div>{% endif %}
+                    </div>
+
+                    <!-- Step 2: Amount -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">
+                            <span class="badge bg-primary me-1">2</span> Select Donation Amount (₹)
+                        </label>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <button type="button" class="btn btn-outline-primary btn-preset-amount fw-bold"
+                                data-amount="100">₹100</button>
+                            <button type="button" class="btn btn-outline-primary btn-preset-amount fw-bold"
+                                data-amount="500">₹500</button>
+                            <button type="button" class="btn btn-outline-primary btn-preset-amount fw-bold"
+                                data-amount="1000">₹1,000</button>
+                            <button type="button" class="btn btn-primary btn-preset-amount fw-bold active"
+                                data-amount="2000">₹2,000</button>
+                            <button type="button" class="btn btn-outline-primary btn-preset-amount fw-bold"
+                                data-amount="5000">₹5,000</button>
+                            <button type="button" class="btn btn-outline-secondary btn-preset-amount fw-bold"
+                                data-amount="custom">Custom</button>
+                        </div>
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text bg-light fw-bold text-success fs-4">₹</span>
+                            {{ form.amount }}
+                        </div>
+                        <div class="form-text text-muted">Enter any positive donation amount in Indian Rupees (INR).
+                        </div>
+                        {% if form.amount.errors %}<div class="text-danger small fw-bold mt-1">{{ form.amount.errors }}
+                        </div>{% endif %}
+                    </div>
+
+                    <!-- Step 3: Donation Location (Privacy-Preserving) -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">
+                            <span class="badge bg-primary me-1">3</span> Donation Location
+                        </label>
+                        <p class="text-muted small mb-2">Used strictly for state/city impact analytics. We never store
+                            exact street addresses or GPS coordinates.</p>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted">Country</label>
+                                <input type="text" class="form-control" value="India" readonly>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted">State <span
+                                        class="text-danger">*</span></label>
+                                {{ form.state }}
+                                {% if form.state.errors %}<div class="text-danger small mt-1">{{ form.state.errors }}
+                                </div>{% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted">City / District <span
+                                        class="text-danger">*</span></label>
+                                {{ form.city }}
+                                {% if form.city.errors %}<div class="text-danger small mt-1">{{ form.city.errors }}
+                                </div>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Donor Details -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold mb-2">
+                            <span class="badge bg-primary me-1">4</span> Donor Information
+                        </label>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small text-muted">Full Name <span
+                                        class="text-danger">*</span></label>
+                                {{ form.donor_name }}
+                                {% if form.donor_name.errors %}<div class="text-danger small mt-1">{{ form.donor_name.errors }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small text-muted">Email Address <span
+                                        class="text-danger">*</span></label>
+                                {{ form.donor_email }}
+                                {% if form.donor_email.errors %}<div class="text-danger small mt-1">{{ form.donor_email.errors }}</div>{% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small text-muted">Phone Number (Optional)</label>
+                                {{ form.donor_phone }}
+                                {% if form.donor_phone.errors %}<div class="text-danger small mt-1">{{ form.donor_phone.errors }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small text-muted">Remarks / Message (Optional)</label>
+                                {{ form.remarks }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 5: Admin UPI Payment QR -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold mb-2">
+                            <span class="badge bg-primary me-1">5</span> Scan Admin UPI QR &amp; Pay
+                        </label>
+
+                        <div class="card border-2 border-primary-subtle rounded-4 p-4 text-center bg-light">
+                            <div class="mb-2">
+                                <span class="badge bg-dark text-white text-uppercase px-3 py-1 fw-bold">OFFICIAL
+                                    DISASTER RELIEF UPI QR</span>
+                            </div>
+                            <h4 class="fw-bold text-dark mb-1">Scan Using Any UPI App</h4>
+                            <p class="text-muted small mb-3">
+                                Scan with Google Pay, PhonePe, Paytm, BHIM, or your mobile banking UPI app.
+                            </p>
+
+                            <!-- Prominent Admin QR Image -->
+                            <div class="my-2">
+                                {% if payment_settings.qr_code_image %}
+                                <img src="{{ payment_settings.qr_code_image.url }}" alt="Admin UPI Payment QR Code"
+                                    class="img-fluid border shadow p-3 bg-white rounded-4 dt-qr-250">
+                                {% else %}
+                                <div class="p-4 bg-white border rounded text-muted">
+                                    UPI QR Code initializing...
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- UPI ID Display -->
+                            <div class="mt-3">
+                                <span class="text-muted small text-uppercase fw-bold d-block">Admin UPI ID:</span>
+                                <div
+                                    class="d-inline-flex flex-wrap justify-content-center align-items-center gap-2 bg-white px-3 py-2 rounded-4 border shadow-sm my-1 mw-100">
+                                    <code class="fs-6 fw-bold text-primary" id="adminUpiIdDisplay">{{ payment_settings.upi_id }}</code>
+                                    <button type="button"
+                                        id="copyUpiIdBtn"
+                                        data-upi-id="{{ payment_settings.upi_id }}"
+                                        class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0"
+                                        title="Copy UPI ID">
+                                        <i class="bi bi-clipboard"></i> Copy
+                                    </button>
+                                </div>
+                                <div id="copyUpiFeedback" class="small mt-1 d-none" aria-live="polite"></div>
+                            </div>
+
+                            <!-- Supported Apps list -->
+                            <div class="text-muted small fw-semibold mt-2">
+                                Google Pay &bull; PhonePe &bull; Paytm &bull; BHIM &bull; CRED &bull; Any Bank App
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 6: Mandatory Payment Proof Upload & OCR Analysis -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold mb-2">
+                            <span class="badge bg-primary me-1">6</span> Upload Payment Proof <span
+                                class="text-danger">*</span>
+                        </label>
+                        <div class="card border rounded-4 p-3 bg-light">
+                            <p class="small text-muted mb-2">
+                                <strong>Mandatory:</strong> Upload a screenshot/photo showing your completed UPI
+                                transaction.
+                                Supported formats: JPG, JPEG, PNG, WEBP (Max 5 MB).
+                            </p>
+
+                            <div class="mb-3">
+                                {{ form.payment_screenshot }}
+                                <div id="screenshotSizeError" class="text-danger small fw-semibold mt-1 d-none" role="alert"></div>
+                                {% if form.payment_screenshot.errors %}
+                                <div class="alert alert-danger mt-2 py-2 small fw-bold">
+                                    <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ form.payment_screenshot.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Image Preview Area -->
+                            <div id="screenshotPreviewContainer"
+                                class="d-none text-center my-3 p-3 bg-white border rounded-3">
+                                <p class="small text-muted fw-bold mb-2">Screenshot Preview:</p>
+                                <img id="screenshotPreview" alt="Payment Proof Preview"
+                                    class="img-fluid rounded border shadow-sm dt-preview-img">
+                                <div class="mt-2 text-success small fw-bold">
+                                    <i class="bi bi-file-earmark-check me-1"></i> Ready for automated OCR transaction ID
+                                    analysis
+                                </div>
+                            </div>
+
+                            <!-- Optional Transaction ID fallback -->
+                            <div class="mt-2 pt-2 border-top">
+                                <label class="form-label small fw-semibold text-secondary mb-1">
+                                    Transaction ID / UTR (Optional Manual Entry):
+                                </label>
+                                {{ form.transaction_id }}
+                                <!-- <div class="form-text text-muted small">
+                                    Leave blank for automated OCR extraction, or enter manually (e.g.
+                                    <code>ABC123456789</code> or 12-digit UTR) if screenshot text is blurry.
+                                </div> -->
+                                {% if form.transaction_id.errors %}
+                                <div class="text-danger small mt-1">{{ form.transaction_id.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- OCR Integrity Notice -->
+                            <div class="alert alert-info py-2 px-3 small mt-3 mb-0">
+                                <i class="bi bi-shield-check me-1"></i>
+                                <strong>Verification Process:</strong> Payment proof is analyzed via OCR to detect a
+                                visible transaction/reference ID, amount, and success status. Duplicate transaction IDs
+                                are automatically flagged for manual coordinator review.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submission Button -->
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-dt-primary btn-lg py-3 fw-bold fs-5 shadow-sm">
+                            <i class="bi bi-check2-circle me-1"></i> VERIFY &amp; SUBMIT PAYMENT PROOF
+                        </button>
+                        <a href="{% url 'donations:donate' %}" class="btn btn-link text-muted small">Cancel and go
+                            back</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/money_donation.js' %}"></script>
+{% endblock %}

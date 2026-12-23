@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}India Donation Impact &amp; Analytics — DonationTrace{% endblock %}
+
+{% block extra_head %}
+<!-- Chart.js for high-fidelity data visualization -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha256-0q+JdOlScWOHcunpUk21uab1jW7C1deBQARHtKMcaB4=" crossorigin="anonymous"></script>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="fs-2">🇮🇳</span>
+                <h1 class="fw-bold mb-0">Donation Impact Across India</h1>
+            </div>
+            <p class="text-muted mb-0">Live macro-analytics of relief resources mobilized, allocated, and delivered across Indian states.</p>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex flex-wrap gap-2">
+            <a href="{% url 'donations:donate' %}" class="btn btn-dt-primary fw-bold shadow-sm">
+                <i class="bi bi-heart-fill text-danger me-1"></i> Make a Contribution
+            </a>
+            <a href="{% url 'donations:state_impact_report_pdf' %}" class="btn btn-outline-danger fw-bold shadow-sm">
+                <i class="bi bi-file-earmark-pdf me-1"></i> State Impact PDF
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Bar: State / City Filter -->
+    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white mb-4">
+        <form method="GET" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <div class="input-group">
+                    <span class="input-group-text bg-light fw-bold"><i class="bi bi-geo-alt-fill text-primary"></i></span>
+                    <select name="state" class="form-select" data-auto-submit="true">
+                        <option value="ALL" {% if selected_state == 'ALL' %}selected{% endif %}>🇮🇳 All India (All States)</option>
+                        {% for st in indian_states %}
+                            <option value="{{ st.0 }}" {% if selected_state == st.0 %}selected{% endif %}>{{ st.1 }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-5">
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                    <input type="text" name="city" class="form-control" placeholder="Filter by City or District (e.g. Chennai, Madurai)" value="{{ selected_city }}">
+                </div>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary fw-bold flex-grow-1">
+                    <i class="bi bi-funnel me-1"></i> Apply Filter
+                </button>
+                {% if selected_state != 'ALL' or selected_city %}
+                    <a href="{% url 'donations:india_analytics' %}" class="btn btn-outline-secondary" title="Reset Filters">
+                        <i class="bi bi-x-circle"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Impact Metric Cards Row (PART 12) -->
+    <div class="row g-3 mb-4 text-center">
+        <!-- 1. Total Funds Donated -->
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-top border-4 border-success">
+                <div class="text-muted small fw-semibold text-uppercase">Total Funds</div>
+                <div class="fs-4 fw-bold text-success my-1">₹{{ total_money|floatformat:0 }}</div>
+                <div class="small text-muted">Direct UPI Pledges</div>
+            </div>
+        </div>
+
+        <!-- 2. Materials Collected -->
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-top border-4 border-primary">
+                <div class="text-muted small fw-semibold text-uppercase">Materials</div>
+                <div class="fs-4 fw-bold text-primary my-1">{{ total_materials }}</div>
+                <div class="small text-muted">Supply Shipments</div>
+            </div>
+        </div>
+
+        <!-- 3. Total Donations -->
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-top border-4 border-dark">
+                <div class="text-muted small fw-semibold text-uppercase">Total Donations</div>
+                <div class="fs-4 fw-bold text-dark my-1">{{ total_donations }}</div>
+                <div class="small text-muted">Registered Ledgers</div>
+            </div>
+        </div>
+
+        <!-- 4. Delivered Donations -->
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-top border-4 border-success">
+                <div class="text-muted small fw-semibold text-uppercase">Delivered</div>
+                <div class="fs-4 fw-bold text-success my-1">{{ delivered_count }}</div>
+                <div class="small text-muted">Camp Received</div>
+            </div>
+        </div>
+
+        <!-- 5. Active Relief Camps -->
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-top border-4 border-info">
+                <div class="text-muted small fw-semibold text-uppercase">Relief Camps</div>
+                <div class="fs-4 fw-bold text-info my-1">{{ active_camps }}</div>
+                <div class="small text-muted">Registered Shelters</div>
+            </div>
+        </div>
+
+        <!-- 6. Fulfilled Requirements -->
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-top border-4 border-warning">
+                <div class="text-muted small fw-semibold text-uppercase">Fulfilled Needs</div>
+                <div class="fs-4 fw-bold text-warning my-1">{{ fulfilled_reqs }}</div>
+                <div class="small text-muted">100% Met Demands</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="row g-4 mb-4">
+        <!-- Chart 1: Money vs Material (PART 13) -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h5 class="fw-bold mb-1">Donation Type Distribution</h5>
+                <p class="text-muted small mb-3">Share of financial vs physical relief aid</p>
+                <div class="d-flex justify-content-center align-items-center dt-chart-box-260">
+                    <canvas id="donationTypeChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart 2: Status Pipeline -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h5 class="fw-bold mb-1">National Logistics Status Pipeline</h5>
+                <p class="text-muted small mb-3">Live distribution of donations across verification and transit stages</p>
+                <div class="dt-chart-box-260">
+                    <canvas id="donationStatusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <!-- Chart 3: State-wise Donation Count (PART 14) -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                    <h5 class="fw-bold mb-0">Donation Count by State</h5>
+                    <span class="badge bg-light text-dark border">Top Origin States</span>
+                </div>
+                <p class="text-muted small mb-3">Total registered contributions per Indian state</p>
+                <div class="dt-chart-box-280">
+                    <canvas id="stateCountChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart 4: Money Contribution by State (PART 14) -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                    <h5 class="fw-bold mb-0">Direct Financial Aid by State</h5>
+                    <span class="badge bg-success-subtle text-success fw-bold">In Rupees (₹)</span>
+                </div>
+                <p class="text-muted small mb-3">Total monetary funds contributed per state</p>
+                <div class="dt-chart-box-280">
+                    <canvas id="stateMoneyChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 5: Material Collection Analytics (PART 15) -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+            <h5 class="fw-bold mb-0"><i class="bi bi-box-seam text-primary me-2"></i> Relief Materials Categories Mobilized</h5>
+            <span class="badge bg-primary-subtle text-primary">Item Frequency</span>
+        </div>
+        <p class="text-muted small mb-3">Breakdown of physical humanitarian shipments by material type</p>
+        <div class="dt-chart-box-240">
+            <canvas id="materialCategoriesChart"></canvas>
+        </div>
+    </div>
+</div>
+
+{{ chart_type_data|json_script:"india-chart-type-data" }}
+{{ chart_status_data|json_script:"india-chart-status-data" }}
+{{ state_labels|json_script:"india-state-labels-data" }}
+{{ state_totals|json_script:"india-state-totals-data" }}
+{{ money_state_labels|json_script:"india-money-state-labels-data" }}
+{{ money_state_totals|json_script:"india-money-state-totals-data" }}
+{{ item_labels|json_script:"india-item-labels-data" }}
+{{ item_counts|json_script:"india-item-counts-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/charts.js' %}"></script>
+{% endblock %}

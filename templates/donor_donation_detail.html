@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+
+{% block title %}My Donation {{ donation.donation_code }} — DonationTrace{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb & Back -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="{% url 'donations:dashboard' %}" class="text-decoration-none">My Contributions</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ donation.donation_code }}</li>
+                </ol>
+            </nav>
+            <h2 class="fw-bold mb-0">Donation Details &amp; Verification</h2>
+        </div>
+        <a href="{% url 'donations:dashboard' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left: Summary, Proofs -->
+        <div class="col-lg-7">
+            <!-- Donation Summary Card -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                        <span class="badge bg-primary-subtle text-primary fw-bold mb-1">DONATION CODE</span>
+                        <h3 class="fw-bold font-monospace text-dark mb-0">{{ donation.donation_code }}</h3>
+                    </div>
+                    <span class="badge badge-status badge-{{ donation.status|lower }} fs-6 px-3 py-2">
+                        {{ donation.get_status_display }}
+                    </span>
+                </div>
+
+                <div class="row g-3 py-2 border-top border-bottom my-2">
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Donation Type</div>
+                        <div class="fw-bold fs-6">
+                            {% if donation.donation_type == 'MONEY' %}
+                                <i class="bi bi-cash-stack text-success me-1"></i> Money Contribution
+                            {% else %}
+                                <i class="bi bi-box-seam text-primary me-1"></i> Material Relief
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Contribution Amount / Items</div>
+                        <div class="fw-bold fs-5 text-success">{{ donation.display_item_or_amount }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Campaign</div>
+                        <div class="fw-semibold">{{ donation.campaign }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Destination Relief Camp</div>
+                        <div class="fw-semibold">
+                            {% if donation.relief_camp %}
+                                <i class="bi bi-geo-alt-fill text-danger me-1"></i> {{ donation.relief_camp.name }} ({{ donation.relief_camp.location }})
+                            {% else %}
+                                <span class="text-muted">Central Allocation Pool</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Donor Location</div>
+                        <div>{{ donation.city }}, {{ donation.state }} ({{ donation.country }})</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Registration Date</div>
+                        <div>{{ donation.created_at|date:"M d, Y, h:i A" }}</div>
+                    </div>
+                </div>
+
+                <!-- Payment Proof Status (For Money Donations) -->
+                {% if donation.donation_type == 'MONEY' %}
+                    <div class="mt-3">
+                        <h6 class="fw-bold text-dark mb-2"><i class="bi bi-shield-check text-primary me-1"></i> Payment Proof Status</h6>
+                        {% if payment_proof %}
+                            <div class="p-3 bg-light rounded-3 border">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                    <span class="small fw-bold font-monospace">Txn ID: {{ payment_proof.transaction_id }}</span>
+                                    <span class="badge {% if payment_proof.verification_status == 'VERIFIED' %}bg-success{% elif payment_proof.verification_status == 'OCR_ACCEPTED' %}bg-info text-dark{% elif payment_proof.verification_status == 'REJECTED' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                                        {{ payment_proof.get_verification_status_display }}
+                                    </span>
+                                </div>
+                                <div class="row g-2 small text-muted">
+                                    <div class="col-6">Detected Status: <strong class="text-success">{{ payment_proof.detected_status }}</strong></div>
+                                    <div class="col-6">OCR Confidence: <strong>{{ payment_proof.ocr_confidence }}%</strong></div>
+                                    <div class="col-6">Uploaded: {{ payment_proof.uploaded_at|date:"M d, Y h:i A" }}</div>
+                                    {% if payment_proof.reviewed_by %}
+                                        <div class="col-6">Reviewed by: Relief Coordinator</div>
+                                    {% endif %}
+                                </div>
+                                {% if payment_proof.image %}
+                                    <div class="mt-2 pt-2 border-top">
+                                        <a href="{{ payment_proof.image.url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary">
+                                            <i class="bi bi-image me-1"></i> View Submitted Screenshot
+                                        </a>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% else %}
+                            <div class="alert alert-warning small mb-0">No payment proof uploaded.</div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Ground Delivery Proof Section (CRITICAL PART 21 & 25) -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <h5 class="fw-bold text-dark mb-0">
+                        <i class="bi bi-patch-check-fill text-success me-2"></i> Verified Ground Delivery Proof
+                    </h5>
+                    {% if delivery_proofs %}
+                        <span class="badge bg-success-subtle text-success fw-bold px-3 py-1">CONFIRMED DELIVERED</span>
+                    {% endif %}
+                </div>
+
+                {% if delivery_proofs %}
+                    <div class="d-flex flex-column gap-3">
+                        {% for proof in delivery_proofs %}
+                            <div class="border rounded-3 p-3 bg-light">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                    <div class="small text-muted">
+                                        Uploaded by: <strong class="text-dark">Camp Ground Team</strong>
+                                    </div>
+                                    <div class="small text-muted">{{ proof.uploaded_at|date:"M d, Y h:i A" }}</div>
+                                </div>
+
+                                {% if proof.caption %}
+                                    <p class="mb-3 small fst-italic text-secondary">"{{ proof.caption }}"</p>
+                                {% endif %}
+
+                                <!-- Media Display -->
+                                <div class="row g-2 align-items-center">
+                                    {% if proof.image %}
+                                        <div class="col-md-7">
+                                            <a href="{{ proof.image.url }}" target="_blank" rel="noopener noreferrer">
+                                                <img src="{{ proof.image.url }}" alt="Ground Delivery Proof" class="img-fluid rounded border shadow-sm dt-proof-img">
+                                            </a>
+                                            <div class="text-center mt-1">
+                                                <a href="{{ proof.image.url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-link text-decoration-none">
+                                                    <i class="bi bi-arrows-fullscreen me-1"></i> View Full Image
+                                                </a>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+
+                                    {% if proof.video %}
+                                        <div class="col-md-5">
+                                            <video controls playsinline preload="metadata" class="w-100 rounded border shadow-sm dt-proof-video">
+                                                <source src="{{ proof.video.url }}">
+                                                Your browser does not support the video tag.
+                                            </video>
+                                            <div class="text-center mt-1">
+                                                <a href="{{ proof.video.url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-link text-decoration-none">
+                                                    <i class="bi bi-play-circle me-1"></i> Watch Delivery Video
+                                                </a>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="p-4 text-center border rounded-3 bg-light text-muted">
+                        <i class="bi bi-clock-history fs-1 d-block mb-2 text-secondary"></i>
+                        <p class="mb-1 fw-bold text-dark">No Delivery Proof Yet</p>
+                        <p class="small mb-0">Delivery proof (photograph / video from relief ground team) will appear here after the receiving relief camp confirms receipt and physical distribution.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Right: QR Code & Live Timeline -->
+        <div class="col-lg-5">
+            <!-- Tracking QR Card -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white text-center mb-4">
+                <h5 class="fw-bold mb-2">Donation Tracking QR</h5>
+                <p class="text-muted small mb-3">Scan with any smartphone camera to view public verification details.</p>
+                {% if donation.qr_code %}
+                    <img src="{{ donation.qr_code.url }}" alt="QR Code" class="img-fluid border shadow-sm p-2 bg-white rounded-3 mx-auto mb-3 dt-qr-180">
+                {% endif %}
+                <div class="d-flex flex-wrap gap-2 justify-content-center">
+                    <a href="{% url 'donations:track_detail' donation_code=donation.donation_code %}" class="btn btn-outline-primary btn-sm px-3">
+                        <i class="bi bi-globe me-1"></i> Public Tracking Link
+                    </a>
+                    {% if donation.qr_code %}
+                        <a href="{{ donation.qr_code.url }}" download="QR_{{ donation.donation_code }}.png" class="btn btn-outline-secondary btn-sm px-3">
+                            <i class="bi bi-download me-1"></i> Download QR
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Tracking Timeline -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                <h5 class="fw-bold mb-3"><i class="bi bi-signpost-split-fill text-primary me-2"></i> Audit Journey Timeline</h5>
+
+                <div class="timeline ps-3 border-start border-2 border-primary-subtle position-relative">
+                    {% for event in tracking_events %}
+                        <div class="mb-4 position-relative">
+                            <div class="position-absolute dt-timeline-dot-wrap">
+                                <span class="badge rounded-circle p-1 bg-primary text-white dt-timeline-dot"></span>
+                            </div>
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <span class="badge badge-status badge-{{ event.status|lower }}">{{ event.get_status_display }}</span>
+                                <small class="text-muted">{{ event.timestamp|date:"M d, H:i" }}</small>
+                            </div>
+                            <div class="small fw-bold text-dark mt-1"><i class="bi bi-geo-alt me-1"></i> {{ event.location }}</div>
+                            {% if event.remarks %}
+                                <div class="text-muted small mt-1 bg-light p-2 rounded border">{{ event.remarks }}</div>
+                            {% endif %}
+                        </div>
+                    {% empty %}
+                        <p class="text-muted small">No tracking events recorded yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

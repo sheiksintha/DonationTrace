@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Donor Dashboard — DonationTrace{% endblock %}
+
+{% block extra_head %}
+<!-- Chart.js for data visualization -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha256-0q+JdOlScWOHcunpUk21uab1jW7C1deBQARHtKMcaB4=" crossorigin="anonymous"></script>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+        <div>
+            <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-bold mb-2">DONOR DESK</span>
+            <h1 class="fw-bold mb-1">Welcome back, {{ user.get_full_name|default:user.username }}!</h1>
+            <p class="text-muted mb-0">From donation to delivery — monitor all your contributions with end-to-end transparency.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3 mt-md-0">
+            <a href="{% url 'donations:donate_money' %}" class="btn btn-outline-success fw-bold">
+                <i class="bi bi-currency-rupee me-1"></i> Donate UPI Money
+            </a>
+            <a href="{% url 'donations:donate_material' %}" class="btn btn-dt-primary fw-bold">
+                <i class="bi bi-box-seam me-1"></i> Donate Materials
+            </a>
+        </div>
+    </div>
+
+    <!-- Section Heading: MY CONTRIBUTION -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h4 class="fw-bold text-dark mb-0"><i class="bi bi-wallet2 text-primary me-2"></i> My Contribution Summary</h4>
+        <span class="text-muted small">Personal audited ledger records</span>
+    </div>
+
+    <!-- Metrics Cards Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center h-100 border-start border-4 border-success">
+                <div class="text-muted small fw-semibold text-uppercase">Total Money Donated</div>
+                <div class="fs-3 fw-bold text-success my-1 text-break">₹{{ total_money|floatformat:2 }}</div>
+                <div class="small text-muted">Direct UPI Contributions</div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center h-100 border-start border-4 border-primary">
+                <div class="text-muted small fw-semibold text-uppercase">Materials Donated</div>
+                <div class="fs-3 fw-bold text-primary my-1">{{ total_materials }}</div>
+                <div class="small text-muted">Relief Supplies Pledges</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center h-100">
+                <div class="text-muted small fw-semibold text-uppercase">Total Pledges</div>
+                <div class="fs-3 fw-bold text-dark my-1">{{ total_donated }}</div>
+                <div class="small text-muted">All contributions</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center h-100 border-start border-3 border-success">
+                <div class="text-muted small fw-semibold text-uppercase">Delivered</div>
+                <div class="fs-3 fw-bold text-success my-1">{{ delivered_count }}</div>
+                <div class="small text-muted">Confirmed on Ground</div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-2">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center h-100">
+                <div class="text-muted small fw-semibold text-uppercase">In Transit</div>
+                <div class="fs-3 fw-bold text-warning my-1">{{ in_transit_count }}</div>
+                <div class="small text-muted">Dispatched / Hub</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row (Chart.js) -->
+    {% if total_donated > 0 %}
+    <div class="row g-4 mb-4">
+        <!-- Chart 1: Donation Type Distribution -->
+        <div class="col-md-5">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h5 class="fw-bold mb-1">Contribution Type</h5>
+                <p class="text-muted small mb-3">Money vs Material donations</p>
+                <div class="d-flex justify-content-center align-items-center dt-chart-box-220">
+                    <canvas id="donorTypeChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart 2: Donation Status Pipeline -->
+        <div class="col-md-7">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h5 class="fw-bold mb-1">Donation Journey Pipeline</h5>
+                <p class="text-muted small mb-3">Current real-time delivery status of all your donations</p>
+                <div class="dt-chart-box-220">
+                    <canvas id="donorStatusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Donations Table Card -->
+    <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden mb-4">
+        <div class="card-header bg-white border-bottom p-3 p-md-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h4 class="fw-bold mb-0">My Donation History</h4>
+                <p class="text-muted small mb-0">Select any donation to view full audit logs, QR code, and verified camp delivery photos.</p>
+            </div>
+            <span class="badge bg-light text-dark border px-3 py-2 fs-6">{{ donations.count }} Record{% if donations.count != 1 %}s{% endif %}</span>
+        </div>
+
+        {% if donations %}
+            <div class="table-responsive">
+                <table class="table table-hover table-dt mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Donation ID</th>
+                            <th>Type</th>
+                            <th>Item / Value</th>
+                            <th>Origin Location</th>
+                            <th>Campaign</th>
+                            <th>Status</th>
+                            <th>Delivery Proof</th>
+                            <th>Date</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in donations %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'donations:donor_donation_detail' donation_code=d.donation_code %}" class="fw-bold text-primary font-monospace text-decoration-none">
+                                        {{ d.donation_code }}
+                                    </a>
+                                </td>
+                                <td>
+                                    {% if d.donation_type == 'MONEY' %}
+                                        <span class="badge bg-success-subtle text-success fw-bold"><i class="bi bi-currency-rupee"></i> Money</span>
+                                    {% else %}
+                                        <span class="badge bg-primary-subtle text-primary fw-bold"><i class="bi bi-box-seam"></i> Material</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ d.display_item_or_amount }}</div>
+                                    {% if d.relief_camp %}
+                                        <small class="text-muted"><i class="bi bi-geo-alt"></i> {{ d.relief_camp.name }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="small text-dark">{{ d.city }}, {{ d.state }}</div>
+                                </td>
+                                <td>
+                                    <div class="small text-secondary">{{ d.campaign }}</div>
+                                </td>
+                                <td>
+                                    <span class="badge badge-status badge-{{ d.status|lower }}">{{ d.get_status_display }}</span>
+                                </td>
+                                <td>
+                                    {% if d.verified_delivery_proofs %}
+                                        <span class="badge bg-success text-white small" title="Ground delivery proof uploaded">
+                                            <i class="bi bi-camera-fill me-1"></i> Verified Proof
+                                        </span>
+                                    {% elif d.status == 'DELIVERED' %}
+                                        <span class="badge bg-light text-success border small">Delivered</span>
+                                    {% else %}
+                                        <span class="text-muted small">Pending delivery</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="text-muted small">{{ d.created_at|date:"M d, Y" }}</div>
+                                    <div class="text-muted small">{{ d.created_at|time:"h:i A" }}</div>
+                                </td>
+                                <td class="text-end">
+                                    <a href="{% url 'donations:donor_donation_detail' donation_code=d.donation_code %}" class="btn btn-sm btn-dt-primary fw-bold px-3">
+                                        <i class="bi bi-eye me-1"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state p-5 text-center">
+                <i class="bi bi-box2-heart empty-state-icon text-muted fs-1 mb-3 d-block"></i>
+                <h4 class="fw-bold">No contributions recorded yet</h4>
+                <p class="text-muted mb-4">You have not registered any relief pledges or financial donations yet.</p>
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                    <a href="{% url 'donations:donate_money' %}" class="btn btn-dt-primary">
+                        <i class="bi bi-currency-rupee me-1"></i> Donate via UPI
+                    </a>
+                    <a href="{% url 'donations:requirements' %}" class="btn btn-outline-secondary">
+                        View Relief Needs
+                    </a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if total_donated > 0 %}
+{{ chart_type_data|json_script:"donor-chart-type-data" }}
+{{ chart_status_data|json_script:"donor-chart-status-data" }}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if total_donated > 0 %}
+<script src="{% static 'js/charts.js' %}"></script>
+{% endif %}
+{% endblock %}

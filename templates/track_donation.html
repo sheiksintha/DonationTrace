@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}Track Donation — DonationTrace{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+            <div class="text-center mb-4">
+                <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-bold mb-2">PUBLIC TRACKING LOG</span>
+                <h1 class="fw-bold">Track Your Donation</h1>
+                <p class="text-muted">Enter your unique Donation ID (or scan your receipt QR code) to inspect the complete delivery lifecycle.</p>
+            </div>
+
+            <div class="card border-0 shadow-lg rounded-4 p-4 p-md-5 bg-white mb-4">
+                <form action="{% url 'donations:track' %}" method="POST">
+                    {% csrf_token %}
+                    <label class="form-label fw-bold">Donation Tracking ID</label>
+                    <div class="d-flex flex-column flex-sm-row gap-2 mb-3">
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                            <input type="text" name="donation_code" class="form-control" placeholder="e.g. DT-2026-0001" value="{{ searched_code|default:'' }}" required autofocus>
+                        </div>
+                        <button type="submit" class="btn btn-dt-primary btn-lg px-4 fw-bold text-nowrap">
+                            Track Now
+                        </button>
+                    </div>
+                    <div class="form-text text-muted">
+                        Format: <code>DT-YYYY-XXXX</code> (Check your instant donation confirmation receipt).
+                    </div>
+                </form>
+            </div>
+
+            <div class="card border rounded-4 p-4 bg-light">
+                <h5 class="fw-bold mb-2"><i class="bi bi-shield-check text-success me-1"></i> Public Donor Privacy Guarantee</h5>
+                <p class="text-muted small mb-0">
+                    To safeguard contributor privacy, the public tracking ledger displays only logistics milestones, status timestamps,
+                    and destination relief camp fulfillment metrics. Contributor personal details (emails, phone numbers, and payment cards)
+                    are never exposed publicly.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+# Verified pinned runtime & production dependencies for DonationTrace
+asgiref==3.12.1
+charset-normalizer==3.5.2
+colorama==0.4.6
+Django==6.1.4
+pillow==13.0.0
+psycopg==3.3.10
+psycopg-binary==3.3.10
+qrcode==8.2
+redis==8.2.1
+reportlab==5.1.3
+sqlparse==0.6.1
+tzdata==2026.5

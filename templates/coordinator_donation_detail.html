@@ -1,0 +1,251 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage {{ donation.donation_code }} — Coordinator Desk{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <a href="{% url 'donations:coordinator_dashboard' %}" class="btn btn-outline-secondary btn-sm mb-2">
+                <i class="bi bi-arrow-left me-1"></i> Back to Coordinator Desk
+            </a>
+            <h1 class="fw-bold mb-0">Manage Donation {{ donation.donation_code }}</h1>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge badge-status badge-{{ donation.status|lower }} fs-6 px-3 py-2">
+                {{ donation.get_status_display }}
+            </span>
+            <a href="{% url 'donations:track_detail' donation_code=donation.donation_code %}" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener noreferrer">
+                <i class="bi bi-box-arrow-up-right me-1"></i> Public View
+            </a>
+        </div>
+    </div>
+
+    <div class="row gy-4">
+        <!-- Main Details Column -->
+        <div class="col-lg-7">
+            <!-- Donation Summary -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                <h4 class="fw-bold mb-3">Donation Specification</h4>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Donation Type</div>
+                        <div class="fw-bold">{{ donation.get_donation_type_display }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Declared Contribution</div>
+                        <div class="fw-bold fs-5 text-primary">{{ donation.display_item_or_amount }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Relief Campaign</div>
+                        <div>{{ donation.campaign }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Target Camp</div>
+                        <div class="fw-semibold">
+                            {% if donation.relief_camp %}
+                                {{ donation.relief_camp.name }} ({{ donation.relief_camp.location }})
+                            {% else %}
+                                <span class="text-warning">Not yet assigned to a camp</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Donor Identity</div>
+                        <div>{{ donation.donor_name|default:"Anonymous" }}</div>
+                        <small class="text-muted">{{ donation.donor_email }} &bull; {{ donation.donor_phone }}</small>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Payment / Drop Method</div>
+                        <div>{{ donation.payment_method|default:donation.collection_location|default:"Central Transit Point" }}</div>
+                    </div>
+                    {% if donation.remarks %}
+                        <div class="col-12">
+                            <div class="text-muted small">Donor Notes</div>
+                            <div class="p-2 bg-light rounded small text-dark">{{ donation.remarks }}</div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Complete Audit Trail -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                <h4 class="fw-bold mb-3"><i class="bi bi-clock-history me-1 text-primary"></i> Internal Audit History</h4>
+                <div class="timeline-vertical">
+                    {% for ev in tracking_events %}
+                        <div class="timeline-item">
+                            <div class="timeline-marker"><i class="bi bi-check-lg"></i></div>
+                            <div class="timeline-content">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="badge badge-status badge-{{ ev.status|lower }}">{{ ev.get_status_display }}</span>
+                                    <span class="small text-muted">{{ ev.timestamp|date:"M d, Y h:i A" }}</span>
+                                </div>
+                                <div class="small text-muted mb-1"><i class="bi bi-geo-alt"></i> {{ ev.location|default:"Internal Transit" }}</div>
+                                <p class="mb-1 small">{{ ev.remarks }}</p>
+                                <div class="small text-muted">
+                                    Operator: <strong>{{ ev.updated_by.username|default:ev.updated_by_name|default:"System" }}</strong>
+                                </div>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p class="text-muted">No audit events recorded.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Coordinator Action Panel -->
+        <div class="col-lg-5">
+            <!-- Action Cards -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                <h4 class="fw-bold mb-1">Logistics Transition Actions</h4>
+                <p class="text-muted small mb-4">Execute strictly authenticated lifecycle transitions.</p>
+
+                <!-- 1. Verify Action -->
+                {% if donation.status == 'CREATED' or donation.status == 'COLLECTED' %}
+                    {% if donation.donation_type == 'MONEY' and payment_proof and payment_proof.verification_status == 'REJECTED' %}
+                        <div class="alert alert-danger small mb-3">
+                            <i class="bi bi-x-octagon-fill me-1"></i>
+                            <strong>Payment Proof Rejected:</strong> This monetary donation cannot be verified, allocated, or dispatched.
+                            {% if payment_proof.rejection_reason %}
+                                <div class="mt-1">Reason: {{ payment_proof.rejection_reason }}</div>
+                            {% endif %}
+                        </div>
+                    {% elif donation.donation_type == 'MONEY' and payment_proof and payment_proof.verification_status != 'VERIFIED' %}
+                        <div class="border rounded-3 p-3 bg-light mb-3">
+                            <div class="fw-bold text-dark mb-1"><i class="bi bi-receipt text-primary me-1"></i> Step 1: Review Payment Proof</div>
+                            <p class="text-muted small mb-2">
+                                Txn ID: <code>{{ payment_proof.transaction_id }}</code> &bull;
+                                Status: <strong>{{ payment_proof.get_verification_status_display }}</strong>
+                            </p>
+                            <div class="d-grid gap-2">
+                                <form action="{% url 'donations:coordinator_verify_payment_proof' pk=payment_proof.pk %}" method="POST">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="from_detail" value="1">
+                                    {% if payment_proof.detected_amount and donation.amount and payment_proof.detected_amount != donation.amount %}
+                                        <div class="alert alert-warning py-2 px-2 small mb-2">
+                                            Detected amount (₹{{ payment_proof.detected_amount }}) differs from declared amount (₹{{ donation.amount }}). Document discrepancy review:
+                                        </div>
+                                        <input type="text" name="discrepancy_review_note" class="form-control form-control-sm mb-2" placeholder="Discrepancy review note (required)" required>
+                                    {% endif %}
+                                    <button type="submit" class="btn btn-success btn-sm fw-bold w-100">
+                                        <i class="bi bi-check2-circle me-1"></i> Verify Payment &amp; Advance
+                                    </button>
+                                </form>
+                                <form action="{% url 'donations:coordinator_reject_payment_proof' pk=payment_proof.pk %}" method="POST">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="from_detail" value="1">
+                                    <input type="text" name="rejection_reason" class="form-control form-control-sm mb-2" placeholder="Rejection reason (if invalid)">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm fw-bold w-100">
+                                        <i class="bi bi-x-circle me-1"></i> Reject Payment Proof
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    {% elif donation.donation_type == 'MONEY' and not payment_proof %}
+                        <div class="alert alert-warning small mb-3">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                            <strong>No Payment Proof:</strong> Monetary donations require a verified payment proof before advancing.
+                        </div>
+                    {% else %}
+                        <div class="border rounded-3 p-3 bg-light mb-3">
+                            <div class="fw-bold text-dark mb-1"><i class="bi bi-shield-check text-info me-1"></i> Step 1: Verify Donation</div>
+                            <p class="text-muted small mb-2">Verify declared physical contents or payment authorization.</p>
+                            <form action="{% url 'donations:coordinator_verify' pk=donation.pk %}" method="POST">
+                                {% csrf_token %}
+                                <div class="mb-2">
+                                    <input type="text" name="location" class="form-control form-control-sm" placeholder="Verification Hub (e.g. Central Hub)" value="Central Disaster Logistics Center">
+                                </div>
+                                <div class="mb-2">
+                                    <textarea name="remarks" class="form-control form-control-sm" rows="2" placeholder="Verification notes">Physical verification complete. Goods sorted and approved for camp allocation.</textarea>
+                                </div>
+                                <button type="submit" class="btn btn-info btn-sm fw-bold w-100 text-white">
+                                    <i class="bi bi-check-circle me-1"></i> Mark as VERIFIED
+                                </button>
+                            </form>
+                        </div>
+                    {% endif %}
+                {% endif %}
+
+                <!-- 2. Allocate Action -->
+                {% if donation.status == 'VERIFIED' %}
+                    <div class="border rounded-3 p-3 bg-light mb-3">
+                        <div class="fw-bold text-dark mb-1"><i class="bi bi-buildings text-warning me-1"></i> Step 2: Allocate to Relief Camp</div>
+                        <p class="text-muted small mb-2">Match this verified donation to a relief camp.</p>
+                        <form action="{% url 'donations:coordinator_allocate' pk=donation.pk %}" method="POST">
+                            {% csrf_token %}
+                            <div class="mb-2">
+                                <label class="small fw-bold">Select Relief Camp</label>
+                                <select name="camp_id" class="form-select form-select-sm" required>
+                                    <option value="">-- Choose Camp --</option>
+                                    {% for c in camps %}
+                                        <option value="{{ c.id }}" {% if donation.relief_camp_id == c.id %}selected{% endif %}>
+                                            {{ c.name }} ({{ c.location }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <input type="text" name="location" class="form-control form-control-sm" placeholder="Allocation Station" value="State Emergency Logistics Desk">
+                            </div>
+                            <div class="mb-2">
+                                <textarea name="remarks" class="form-control form-control-sm" rows="2">Allocated to fulfill priority relief requirements.</textarea>
+                            </div>
+                            <button type="submit" class="btn btn-warning btn-sm fw-bold w-100">
+                                <i class="bi bi-building-add me-1"></i> Mark as ALLOCATED
+                            </button>
+                        </form>
+                    </div>
+                {% endif %}
+
+                <!-- 3. Dispatch Action -->
+                {% if donation.status == 'ALLOCATED' %}
+                    <div class="border rounded-3 p-3 bg-light mb-3">
+                        <div class="fw-bold text-dark mb-1"><i class="bi bi-truck text-danger me-1"></i> Step 3: Dispatch to Destination</div>
+                        <p class="text-muted small mb-2">Assign to transport convoy heading towards the relief camp.</p>
+                        <form action="{% url 'donations:coordinator_dispatch' pk=donation.pk %}" method="POST">
+                            {% csrf_token %}
+                            <div class="mb-2">
+                                <input type="text" name="location" class="form-control form-control-sm" placeholder="Dispatch Point" value="Central Logistics Freight Terminal">
+                            </div>
+                            <div class="mb-2">
+                                <textarea name="remarks" class="form-control form-control-sm" rows="2">Dispatched in logistics convoy heading to {{ donation.relief_camp.name }}.</textarea>
+                            </div>
+                            <button type="submit" class="btn btn-danger btn-sm fw-bold w-100">
+                                <i class="bi bi-send me-1"></i> Mark as DISPATCHED
+                            </button>
+                        </form>
+                    </div>
+                {% endif %}
+
+                <!-- 4. Next Step Info for Ground Camp Manager -->
+                {% if donation.status == 'DISPATCHED' %}
+                    <div class="alert alert-info small mb-0">
+                        <i class="bi bi-info-circle-fill me-1"></i>
+                        <strong>Currently in Transit:</strong> This donation has been dispatched to <strong>{{ donation.relief_camp.name }}</strong>.
+                        The Camp Manager at {{ donation.relief_camp.name }} can confirm ground receipt via their Camp Desk.
+                    </div>
+                {% elif donation.status == 'RECEIVED' or donation.status == 'DELIVERED' %}
+                    <div class="alert alert-success small mb-0">
+                        <i class="bi bi-check-circle-fill me-1"></i>
+                        <strong>Delivered:</strong> This donation has been verified and accepted by the ground team at <strong>{{ donation.relief_camp.name }}</strong>.
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- QR Box -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white text-center">
+                <h5 class="fw-bold mb-2">Package QR Tag</h5>
+                {% if donation.qr_code %}
+                    <img src="{{ donation.qr_code.url }}" alt="QR" class="img-fluid p-2 border rounded-3 bg-light mb-2 dt-qr-180">
+                    <div>
+                        <a href="{{ donation.qr_code.url }}" download class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-download me-1"></i> Download Label
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

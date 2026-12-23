@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block title %}How would you like to help? — DonationTrace{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="text-center max-w-700 mx-auto mb-5">
+        <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-bold mb-2">CHOOSE CONTRIBUTION TYPE</span>
+        <h1 class="fw-bold mb-3">How would you like to help?</h1>
+        <p class="text-muted fs-5">
+            Every contribution is tracked end-to-end with a unique Donation ID, verifiable QR code,
+            and complete ground audit trail.
+        </p>
+    </div>
+
+    <!-- Two Major Options -->
+    <div class="row g-4 justify-content-center mb-5">
+        <!-- Money Donation Card -->
+        <div class="col-md-6 col-lg-5">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-4 p-lg-5 text-center bg-white dt-card">
+                <div class="display-3 text-primary mb-3">💰</div>
+                <h3 class="fw-bold mb-2">Donate Money</h3>
+                <p class="text-muted mb-4">
+                    Support critical disaster-relief campaigns with immediate monetary relief for medical camps, shelter procurement, and food supply lines.
+                </p>
+                <div class="mt-auto">
+                    <a href="{% url 'donations:donate_money' %}" class="btn btn-dt-primary btn-lg w-100 py-3 fw-bold">
+                        <i class="bi bi-wallet2 me-2"></i> Donate Money
+                    </a>
+                    <div class="text-muted small mt-2">Simulated instant demo payment (UPI, Card, Net Banking)</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Material Donation Card -->
+        <div class="col-md-6 col-lg-5">
+            <div class="card h-100 border-0 shadow-sm rounded-4 p-4 p-lg-5 text-center bg-white dt-card">
+                <div class="display-3 text-success mb-3">📦</div>
+                <h3 class="fw-bold mb-2">Donate Materials</h3>
+                <p class="text-muted mb-4">
+                    Provide tangible relief goods that camps urgently need: food grains, drinking water, first aid supplies, blankets, and tarpaulins.
+                </p>
+                <div class="mt-auto">
+                    <a href="{% url 'donations:donate_material' %}" class="btn btn-dt-success btn-lg w-100 py-3 fw-bold">
+                        <i class="bi bi-box-seam me-2"></i> Donate Materials
+                    </a>
+                    <div class="text-muted small mt-2">Log quantity, choose collection drop point or specific camp need</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Donate What Is Needed Section -->
+    {% if urgent_requirements %}
+        <div class="mt-5 pt-3 border-top">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+                <div>
+                    <h3 class="fw-bold mb-1">Donate What Is Needed</h3>
+                    <p class="text-muted mb-0">Help fulfill verified outstanding requirements at disaster relief centers.</p>
+                </div>
+                <a href="{% url 'donations:requirements' %}" class="btn btn-outline-secondary mt-2 mt-md-0">
+                    Browse All Relief Needs <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+
+            <div class="row g-4">
+                {% for req in urgent_requirements %}
+                    <div class="col-md-6 col-lg-3">
+                        <div class="card h-100 border rounded-4 p-3 bg-white shadow-sm d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="badge priority-{{ req.priority|lower }}">{{ req.get_priority_display }}</span>
+                                    <small class="text-muted">{{ req.camp.location }}</small>
+                                </div>
+                                <h5 class="fw-bold mb-1">{{ req.item_name }}</h5>
+                                <div class="text-primary small mb-3">{{ req.camp.name }}</div>
+                                <div class="bg-light p-2 rounded small mb-3">
+                                    <div>Remaining: <strong class="text-danger">{{ req.remaining_quantity|floatformat:0 }} {{ req.unit }}</strong></div>
+                                    <div>Target: {{ req.required_quantity|floatformat:0 }} {{ req.unit }}</div>
+                                </div>
+                            </div>
+                            <a href="{% url 'donations:donate_material' %}?requirement_id={{ req.id }}" class="btn btn-sm btn-outline-primary fw-bold w-100">
+                                Donate {{ req.item_name }}
+                            </a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

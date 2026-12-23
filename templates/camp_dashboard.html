@@ -1,0 +1,291 @@
+{% extends 'base.html' %}
+
+{% block title %}Camp Manager Desk — DonationTrace{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-lg-5 py-4">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+        <div>
+            <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill fw-bold mb-2">CAMP GROUND OPERATIONS</span>
+            {% if camp %}
+                <h1 class="fw-bold mb-1">{{ camp.name }}</h1>
+                <div class="text-muted"><i class="bi bi-geo-alt"></i> {{ camp.location }} &bull; Contact: {{ camp.contact }}</div>
+            {% else %}
+                <h1 class="fw-bold mb-1">Camp Operations Desk</h1>
+                <div class="text-muted">No specific camp assigned yet.</div>
+            {% endif %}
+        </div>
+
+        {% if all_camps %}
+            <div class="mt-3 mt-md-0 d-flex flex-wrap align-items-center gap-2">
+                <span class="small text-muted fw-bold">Admin Camp Switcher:</span>
+                <form method="GET" class="d-inline">
+                    <select name="camp_id" class="form-select" data-auto-submit="true" aria-label="Select Relief Camp">
+                        {% for c in all_camps %}
+                            <option value="{{ c.id }}" {% if camp.id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Metrics Row -->
+    <div class="row g-3 mb-4 text-center">
+        <div class="col-6 col-sm-4 col-md-2">
+            <div class="stat-card">
+                <div class="stat-value text-dark">{{ total_reqs }}</div>
+                <div class="stat-label">Total Needs</div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-4 col-md-2">
+            <div class="stat-card">
+                <div class="stat-value text-danger">{{ unfulfilled_reqs }}</div>
+                <div class="stat-label">Unfulfilled</div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-4 col-md-2">
+            <div class="stat-card">
+                <div class="stat-value text-success">{{ fulfilled_reqs }}</div>
+                <div class="stat-label">Fulfilled</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-value text-warning">{{ incoming_donations.count }}</div>
+                <div class="stat-label">Incoming Shipments</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-value text-primary">{{ received_donations.count }}</div>
+                <div class="stat-label">Received &amp; Stocked</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row gy-4">
+        <!-- Incoming Donations Column -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden mb-4">
+                <div class="card-header bg-white border-bottom p-3 p-md-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h4 class="fw-bold mb-0"><i class="bi bi-truck text-warning me-1"></i> Incoming Donations</h4>
+                        <small class="text-muted">Shipments allocated or dispatched towards this relief camp.</small>
+                    </div>
+                    <span class="badge bg-warning-subtle text-warning-emphasis fw-bold px-3 py-2">{{ incoming_donations.count }} En Route</span>
+                </div>
+
+                {% if incoming_donations %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-dt mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Donation ID</th>
+                                    <th>Item / Quantity</th>
+                                    <th>Origin</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Delivery Confirmation</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for inc in incoming_donations %}
+                                    <tr>
+                                        <td>
+                                            <span class="fw-bold text-primary font-monospace">{{ inc.donation_code }}</span>
+                                        </td>
+                                        <td>
+                                            <div class="fw-bold text-dark">{{ inc.display_item_or_amount }}</div>
+                                            <small class="text-muted">{{ inc.campaign }}</small>
+                                        </td>
+                                        <td>
+                                            <div class="small">{{ inc.city }}, {{ inc.state }}</div>
+                                        </td>
+                                        <td>
+                                            <span class="badge badge-status badge-{{ inc.status|lower }}">{{ inc.get_status_display }}</span>
+                                        </td>
+                                        <td class="text-end">
+                                            {% if inc.status == 'DISPATCHED' %}
+                                            <!-- Button triggers modal -->
+                                            <button type="button" class="btn btn-sm btn-dt-success fw-bold text-nowrap" data-bs-toggle="modal" data-bs-target="#receiveModal{{ inc.pk }}">
+                                                <i class="bi bi-camera-fill me-1"></i> Confirm &amp; Upload Proof
+                                            </button>
+                                            {% else %}
+                                            <span class="badge bg-secondary-subtle text-secondary px-2 py-1">Awaiting Dispatch</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state py-5 text-center">
+                        <i class="bi bi-box-seam empty-state-icon text-muted fs-2 d-block mb-2"></i>
+                        <h5 class="fw-bold">No incoming shipments pending</h5>
+                        <p class="text-muted small mb-0">All dispatched donations for this camp have been received and verified.</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Recently Received Column -->
+            <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+                <div class="card-header bg-white border-bottom p-3 p-md-4">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-check-all text-success me-1"></i> Confirmed &amp; Staged Inventory</h5>
+                </div>
+                {% if received_donations %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-dt mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Donation ID</th>
+                                    <th>Item / Quantity</th>
+                                    <th>Delivery Proof</th>
+                                    <th>Received Date</th>
+                                    <th class="text-end">Tracking</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for rcv in received_donations %}
+                                    <tr>
+                                        <td class="fw-bold text-dark font-monospace">{{ rcv.donation_code }}</td>
+                                        <td>{{ rcv.display_item_or_amount }}</td>
+                                        <td>
+                                            {% if rcv.delivery_proofs.all %}
+                                                {% with proof=rcv.delivery_proofs.first %}
+                                                    {% if proof.image %}
+                                                        <a href="{{ proof.image.url }}" target="_blank" rel="noopener noreferrer" class="d-inline-flex align-items-center gap-1 text-decoration-none">
+                                                            <img src="{{ proof.image.url }}" alt="Proof" class="rounded border dt-thumb-sm">
+                                                            <span class="badge bg-success-subtle text-success small">Verified</span>
+                                                        </a>
+                                                    {% elif proof.video %}
+                                                        <a href="{{ proof.video.url }}" target="_blank" rel="noopener noreferrer" class="badge bg-success-subtle text-success text-decoration-none">
+                                                            <i class="bi bi-play-circle me-1"></i> Video Verified
+                                                        </a>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            {% else %}
+                                                <span class="text-muted small">None attached</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="small text-muted">{{ rcv.updated_at|date:"M d, Y h:i A" }}</td>
+                                        <td class="text-end">
+                                            <a href="{% url 'donations:track_detail' donation_code=rcv.donation_code %}" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener noreferrer">
+                                                <i class="bi bi-eye"></i> Track
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="p-4 text-center text-muted small">No received donations logged yet.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Current Camp Requirements Column -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 bg-white p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h4 class="fw-bold mb-0">Camp Relief Needs</h4>
+                    <span class="badge bg-light text-dark border">{{ requirements.count }} Items</span>
+                </div>
+
+                {% if requirements %}
+                    <div class="d-flex flex-column gap-3">
+                        {% for req in requirements %}
+                            <div class="border rounded-3 p-3 bg-light">
+                                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-1">
+                                    <span class="badge priority-{{ req.priority|lower }}">{{ req.get_priority_display }}</span>
+                                    {% if req.is_fulfilled %}
+                                        <span class="badge bg-success text-white fw-bold"><i class="bi bi-check-circle-fill me-1"></i> 100% FULFILLED</span>
+                                    {% else %}
+                                        <span class="badge bg-warning-subtle text-warning-emphasis">Pending {{ req.remaining_quantity|floatformat:0 }} {{ req.unit }}</span>
+                                    {% endif %}
+                                </div>
+                                <h5 class="fw-bold text-dark mb-1">{{ req.item_name }}</h5>
+                                <div class="d-flex flex-wrap justify-content-between gap-2 small text-muted mb-2">
+                                    <span>Target: {{ req.required_quantity|floatformat:0 }} {{ req.unit }}</span>
+                                    <span>Received: <strong class="text-success">{{ req.received_quantity|floatformat:0 }} {{ req.unit }}</strong></span>
+                                </div>
+                                <div class="progress progress-dt">
+                                    <div class="progress-bar progress-bar-dt dt-w-{{ req.progress_percentage }}"></div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted small">No requirements registered for this camp.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delivery Proof Upload Modals (rendered outside .table-responsive / .overflow-hidden wrappers) -->
+{% for inc in incoming_donations %}
+    {% if inc.status == 'DISPATCHED' %}
+        <div class="modal fade text-start" id="receiveModal{{ inc.pk }}" tabindex="-1" aria-labelledby="receiveModalLabel{{ inc.pk }}" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content rounded-4 border-0 shadow">
+                    <div class="modal-header bg-light rounded-top-4">
+                        <h5 class="modal-title fw-bold" id="receiveModalLabel{{ inc.pk }}">
+                            <i class="bi bi-box-seam text-success me-1"></i> Confirm Delivery &amp; Upload Proof
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form action="{% url 'donations:camp_confirm_received' pk=inc.pk %}" method="POST" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="modal-body p-4">
+                            <div class="alert alert-info py-2 px-3 small mb-3">
+                                <strong>Donation:</strong> {{ inc.donation_code }} ({{ inc.display_item_or_amount }})<br>
+                                <strong>Destination:</strong> {{ camp.name }}
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small">
+                                    Delivery Photo <span class="text-danger">*</span> (JPG, PNG, WEBP &bull; Max 5MB)
+                                </label>
+                                <input type="file" name="image" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required>
+                                <div class="form-text small">Take or upload a photo showing received relief goods at the camp.</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small">
+                                    Delivery Video Proof (Optional &bull; MP4, WEBM &bull; Max 25MB)
+                                </label>
+                                <input type="file" name="video" class="form-control" accept=".mp4,.webm,video/mp4,video/webm">
+                                <div class="form-text small">Optional short video clip confirming ground distribution.</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small">Caption / Ground Notes</label>
+                                <textarea name="caption" class="form-control" rows="2" placeholder="e.g. Received intact, unloaded and distributed to camp families."></textarea>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small">Location Verified</label>
+                                <input type="text" name="location" class="form-control" value="{{ camp.location|default:'Camp Ground Inventory Center' }}">
+                            </div>
+
+                            <div class="alert alert-light border small text-muted mb-0">
+                                <i class="bi bi-shield-check text-success me-1"></i>
+                                This proof will be made securely viewable to the donor on their private dashboard.
+                            </div>
+                        </div>
+                        <div class="modal-footer bg-light rounded-bottom-4">
+                            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-dt-success btn-sm fw-bold px-3">
+                                <i class="bi bi-check2-circle me-1"></i> Confirm Delivery &amp; Save Proof
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endfor %}
+{% endblock %}
